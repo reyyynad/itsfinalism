@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Finals Squad</title>
-<meta name="description" content="A shared study board for final exams: group calendar, daily sticky-note to-dos, and a winner every day.">
+<title>itsfinalism</title>
+<meta name="description" content="itsfinalism: a game to handle finalism with your friends. Shared exam calendar, daily sticky-note to-dos, and a winner every day.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 70L24 22L40 44L50 14L60 44L76 22L82 70Z' fill='%23f2b632' stroke='%2322262e' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -36,6 +36,7 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 .hero h1{font-size:clamp(56px,9vw,96px)}
 .hero h1 span{background:linear-gradient(transparent 58%,var(--wash) 58% 88%,transparent 88%)}
 .hero p{font-size:20px;max-width:34em}
+.hero .tag{font-family:Caveat,cursive;font-size:clamp(28px,3.5vw,36px);line-height:1.1;color:var(--red);margin:6px 0 10px}
 .crowd{display:flex;justify-content:center;align-items:flex-end;gap:0}
 .crowd .h{width:clamp(80px,12vw,130px);height:clamp(80px,12vw,130px);margin:0 -8px}
 .crowd .h:nth-child(2){width:clamp(100px,15vw,170px);height:clamp(100px,15vw,170px)}
@@ -48,7 +49,8 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 <div id="landing" hidden>
   <section class="band hero">
     <div>
-      <h1><span>Finals Squad</span></h1>
+      <h1><span>itsfinalism</span></h1>
+      <p class="tag">A game to handle finalism with your friends.</p>
       <p>Make one link for your study group. Inside it: everyone's finals on one calendar, today's to-dos as sticky notes, and a crowned winner at the end of every study day.</p>
     </div>
     <div class="crowd" id="crowd"></div>
@@ -79,6 +81,7 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 <style>
 .top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding-bottom:6px}
 .brand h1{font-size:clamp(40px,6vw,58px)}
+.kicker{margin:0 0 2px;color:var(--soft);font-size:16px}.kicker a{color:var(--red);font-family:Caveat,cursive;font-size:24px;text-decoration:none}
 .brand h1 span{background:linear-gradient(transparent 58%,var(--wash) 58% 88%,transparent 88%)}
 .share{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px}
 .share input{width:min(330px,70vw);font-size:15px;min-height:38px;padding:4px 10px}
@@ -89,6 +92,7 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 </style>
 <header class="band top">
   <div class="brand">
+    <p class="kicker"><a href="/">itsfinalism</a> · a game to handle finalism with your friends</p>
     <h1><span id="gname">CS Seniors</span></h1>
     <div class="share"><input id="glink" readonly aria-label="Group link"><button class="btn" data-act="copy">Copy group link</button><a class="linkish" href="/">All groups</a></div>
   </div>
@@ -332,7 +336,7 @@ async function load(){
     status.textContent='';
     if(s===lastJson)return;lastJson=s;
     meta=j.meta;S.students=j.students||[];S.todos=j.todos||[];S.crowns=j.crowns||[];
-    $('#gname').textContent=meta.name;document.title=meta.name+' · Finals Squad';remember(CODE,meta.name);
+    $('#gname').textContent=meta.name;document.title=meta.name+' · itsfinalism';remember(CODE,meta.name);
     if(me&&!byId(me))me=null;
     render();
   }catch(err){status.textContent=(err&&err.message)||'Can’t reach the server right now — retrying…'}
