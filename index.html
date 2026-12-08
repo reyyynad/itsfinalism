@@ -109,7 +109,8 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 <section class="band" style="padding-block:6px 0" aria-label="Finals today"><div id="todayBan"></div></section>
 
 <style>
-.calwrap{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:22px;align-items:start}
+.toprow{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,320px);gap:22px;align-items:start}
+.toprow .next{margin-top:6px}
 .cal{padding:16px clamp(10px,2vw,22px) 20px}
 .calhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;flex-wrap:wrap}
 .calhead h2{font-size:clamp(32px,4vw,44px)}
@@ -132,21 +133,11 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 .ex .h{width:44px;height:44px}
 .ex b{display:block;font-size:18px;line-height:1.15}.ex small{color:var(--soft)}
 .ex .when{font-family:Caveat,cursive;font-size:24px;white-space:nowrap;color:var(--red);text-align:right;line-height:1}
-@media(max-width:900px){.calwrap{grid-template-columns:1fr}}
+@media(max-width:900px){.toprow{grid-template-columns:1fr}}
 @media(max-width:600px){.cell{min-height:62px}.chip{padding:1px;background:none}.chip b{display:none}.chip .h{width:24px;height:24px}.dn{font-size:19px}}
 </style>
 <main>
-<section class="band calwrap" aria-label="Finals calendar">
-  <div class="cal sk">
-    <div class="calhead">
-      <h2 id="mname"></h2>
-      <div class="navs"><button class="btn" data-act="mprev" aria-label="Previous month">‹</button><button class="btn" data-act="mnow">Today</button><button class="btn" data-act="mnext" aria-label="Next month">›</button></div>
-    </div>
-    <p class="hint">Tap a day to add your final, or to see who has one.</p>
-    <div class="grid" id="cal"></div>
-  </div>
-  <aside class="next sk"><h2>Coming up</h2><div id="next"></div></aside>
-</section>
+
 
 <style>
 .boardhead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
@@ -181,13 +172,28 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 .add{display:flex;gap:8px}.add .btn{flex:none}
 .cta{padding:26px;text-align:center;grid-column:1/-1}.cta p{margin:6px 0 14px;color:var(--soft)}
 </style>
-<section class="band" aria-label="Study board">
+<section class="band toprow" aria-label="Study board">
+<div class="boardmain">
   <div class="boardhead">
     <h2>The sketch board</h2>
     <div class="dnav"><button class="btn" data-act="dprev" aria-label="Previous day">‹</button><strong id="dlabel"></strong><button class="btn" data-act="dnext" aria-label="Next day">›</button><button class="btn" data-act="dnow">Today</button></div>
   </div>
   <div id="lead"></div>
   <div class="cols" id="cols"></div>
+</div>
+  <aside class="next sk"><h2>Coming up</h2><div id="next"></div></aside>
+</section>
+
+<section class="band" aria-label="Finals calendar">
+  <div class="cal sk">
+    <div class="calhead">
+      <h2 id="mname"></h2>
+      <div class="navs"><button class="btn" data-act="mprev" aria-label="Previous month">‹</button><button class="btn" data-act="mnow">Today</button><button class="btn" data-act="mnext" aria-label="Next month">›</button></div>
+    </div>
+    <p class="hint">Tap a day to add your final, or to see who has one.</p>
+    <div class="grid" id="cal"></div>
+  </div>
+
 </section>
 
 <style>
@@ -232,7 +238,9 @@ dialog::backdrop{background:rgba(20,22,26,.45)}
 .dayppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:6px 0 16px}
 .dp{padding:12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
 .dp .h{width:96px;height:96px}.dp b{font-size:20px;font-weight:400}.dp span{color:var(--soft)}
-.dayform h3{font-size:28px;margin-bottom:8px}.dayform .exadd{grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) auto}
+.dayform{border-top:2px dashed var(--dot);padding-top:12px}.dayform h3{font-size:28px;margin-bottom:8px}
+.dayform label{display:flex;flex-direction:column;gap:4px;color:var(--soft);font-size:15px}.dayform label input{color:var(--ink)}.dayform label>span{white-space:nowrap}.dayform .exadd{align-items:end}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;padding:10px 18px;background:var(--ink);color:var(--bg);border-color:var(--ink);max-width:min(520px,92vw);box-shadow:3px 3px 0 rgba(0,0,0,.2)}.dayform .exadd{grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) auto}
 .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:18px}
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin:10px 0 16px}
 .who button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:20px 8px 20px 8px;padding:10px;cursor:pointer}
@@ -245,6 +253,7 @@ dialog::backdrop{background:rgba(20,22,26,.45)}
 </style>
 <dialog id="dProf"><form class="dlg sk" id="fProf"></form></dialog>
 <dialog id="dWho"><div class="dlg sk" id="who"></div></dialog>
+<div id="toast" class="sk" role="status" hidden></div>
 <dialog id="dDay"><div class="dlg sk" id="day"></div></dialog>
 <dialog id="dWin"><div class="dlg sk reveal" id="win"></div></dialog>
 
@@ -406,13 +415,14 @@ function renderToday(){
   const det=ppl.map(s=>`<b>${esc(s.name)}</b>: ${join(t.filter(e=>e.s.id===s.id).map(e=>esc(e.c)+(e.t?' at '+esc(e.t):'')))}`).join(' · ');
   el.innerHTML=`<div class="ban luck sk"><div class="heads">${ppl.map(s=>head(s.av)).join('')}</div><div class="txt"><h3>${title}</h3><p>${det}</p><div class="gl">Good luck, ${join(nm)}!</div></div></div>`;
 }
-let dayK=null;
-function openDay(k){dayK=k;drawDay();$('#dDay').showModal()}
+let dayK=null,backToDay=null;
+let toastT=null;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
+function openDay(k){dayK=k;drawDay();$('#dDay').showModal();const i=$('#day input[name=c]');if(i)i.focus();else{const b=$('#day [data-act=newfromday]');b&&b.focus()}}
 function drawDay(){
   const k=dayK,list=examsAll().filter(e=>e.d===k),mine=byId(me);
   $('#day').innerHTML=`<h2>${esc(nice(k,{weekday:'long',day:'numeric',month:'long'}))}</h2>
 ${list.length?`<div class="dayppl">${list.map(e=>`<div class="dp sk">${head(e.s.av)}<b>${esc(e.s.name)}</b><span>${esc(e.c)}${e.t?' · '+esc(e.t):''}</span>${e.s.id===me?`<button type="button" class="linkish" data-act="daydel" data-id="${esc(e.id)}">Remove</button>`:''}</div>`).join('')}</div>`:'<p class="empty">No one has a final on this day yet.</p>'}
-${mine?`<form class="dayform" data-form="dayex"><h3>Add my final on this day</h3><div class="exadd"><input name="c" placeholder="Final name, e.g. ICS 474" maxlength="40" required aria-label="Final name"><input name="t" type="time" aria-label="Time (optional)"><button class="btn hot">Add final</button></div></form>`
+${mine?`<form class="dayform" data-form="dayex"><h3>${list.some(e=>e.s.id===me)?'Add another final':'I have a final this day'}</h3><div class="exadd"><label><span>Final name</span><input name="c" placeholder="e.g. ICS 474" maxlength="40" required autocomplete="off"></label><label><span>Time (optional)</span><input name="t" type="time"></label><button class="btn hot">Add</button></div></form>`
 :`<p>Make your character first, then tap a day to add your finals.</p><button type="button" class="btn hot" data-act="newfromday">Make your character</button>`}
 <div class="foot"><span></span><button type="button" class="btn" data-act="close">Close</button></div>`;
 }
@@ -500,14 +510,12 @@ function drawProfile(first){
 <div class="row"><span>Shirt</span><div class="opts">${sw('shirt',SHIRT)}</div></div>
 <div class="row"><span>Face</span><div class="opts">${op('face',FACES)}</div></div>
 <div class="row"><span>Extra</span><div class="opts">${op('extra',EXTRAS)}</div></div></div></div>
-<h2 style="font-size:32px;margin-top:8px">My final exams</h2>
-<ul class="exlist">${draft.exams.length?draft.exams.slice().sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t)).map(e=>`<li><span><b>${esc(e.c)}</b> · ${esc(nice(e.d))}${e.t?' · '+esc(e.t):''}</span><button type="button" class="linkish" data-act="delex" data-id="${esc(e.id)}">Remove</button></li>`).join(''):'<li class="empty">No finals yet. Tap a day on the calendar to add one.</li>'}</ul>
-<p class="hint">To add a final, close this and tap its day on the calendar.</p>
 <div class="foot"><div>${isNew?'':'<button type="button" class="linkish" data-act="delme" style="color:var(--red)">Delete my character</button>'}</div><div style="display:flex;gap:10px"><button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn hot">${isNew?'Join the squad':'Save'}</button></div></div>`;
 }
 $('#fProf').addEventListener('submit',e=>{
   e.preventDefault();const n=$('#pName').value.trim();if(!n){$('#pName').focus();return}
   draft.name=n;if(!draft.created)draft.created=Date.now();save('students',draft);setMe(draft.id);$('#dProf').close();render();
+  if(backToDay){const k=backToDay;backToDay=null;openDay(k)}
 });
 
 /* ---------- clicks ---------- */
@@ -521,7 +529,7 @@ document.addEventListener('click',e=>{
     if(navigator.clipboard)navigator.clipboard.writeText(l.value).then(done,()=>{l.select()});else l.select()}
   if(a==='new')openProfile(null);
   if(a==='edit')openProfile(byId(me));
-  if(a==='close')b.closest('dialog').close();
+  if(a==='close'){backToDay=null;b.closest('dialog').close()}
   if(a==='av'){draft.name=$('#pName').value;const k=b.dataset.k,v=b.dataset.v;draft.av[k]=/^\d+$/.test(v)?+v:v;drawProfile()}
   if(a==='rand'){draft.name=$('#pName').value;const r=n=>Math.floor(Math.random()*n);draft.av={skin:r(SKIN.length),hair:HAIRS[r(HAIRS.length)][0],hc:r(HAIRC.length),shirt:r(SHIRT.length),face:FACES[r(FACES.length)][0],extra:EXTRAS[r(EXTRAS.length)][0]};drawProfile()}
   if(a==='addex'){const c=$('#eC').value.trim(),d=$('#eD').value,t=$('#eT').value;if(!c){$('#eC').focus();return}if(!d){$('#eD').focus();return}draft.name=$('#pName').value;draft.exams.push({id:uid(),c,d,t});drawProfile();$('#eC').focus()}
@@ -536,7 +544,7 @@ document.addEventListener('click',e=>{
   if(a==='tog'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)save('todos',{...t,done:!t.done,doneAt:t.done?0:Date.now()})}
   if(a==='deltodo'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)del('todos',id)}
   if(a==='day')openDay(b.dataset.d);
-  if(a==='newfromday'){$('#dDay').close();openProfile(null)}
+  if(a==='newfromday'){$('#dDay').close();backToDay=dayK;openProfile(null)}
   if(a==='daydel'){const s=byId(me);if(s){save('students',{...s,exams:(s.exams||[]).filter(x=>x.id!==id)});drawDay()}}
   if(a==='crown'){
     const w=winnerOf(bd),s=w&&byId(w.sid);if(!s)return;
@@ -548,8 +556,8 @@ document.addEventListener('click',e=>{
 document.addEventListener('submit',e=>{
   const df=e.target.closest('[data-form=dayex]');
   if(df){e.preventDefault();const s=byId(me),c=df.c.value.trim();if(!s||!c)return;
-    save('students',{...s,exams:[...(s.exams||[]),{id:uid(),c,d:dayK,t:df.t.value}]});drawDay();
-    const i=document.querySelector('[data-form=dayex] input');i&&i.focus();return}
+    save('students',{...s,exams:[...(s.exams||[]),{id:uid(),c,d:dayK,t:df.t.value}]});
+    $('#dDay').close();toast(`${c} added on ${nice(dayK)}. Your friends can see it now.`);return}
   const f=e.target.closest('[data-form=todo]');if(!f)return;e.preventDefault();
   const v=f.t.value.trim();if(!v||!me)return;f.t.value='';
   save('todos',{id:uid(),sid:me,date:bd,text:v,done:false,doneAt:0,at:Date.now()});
