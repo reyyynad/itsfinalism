@@ -99,6 +99,14 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
   <div id="me"></div>
 </header>
 <p id="status" class="band">Loading your group…</p>
+<style>
+.ban{display:flex;flex-wrap:wrap;align-items:center;gap:14px 18px;padding:12px 20px}
+.ban.luck{background:var(--wash)}
+.ban .heads{display:flex}.ban .heads .h{width:66px;height:66px;margin-right:-8px}
+.ban .txt{flex:1 1 240px}.ban h3{font-size:clamp(28px,3.6vw,38px)}.ban p{margin:2px 0 0}
+.ban .gl{font-family:Caveat,cursive;font-size:26px;color:var(--red)}
+</style>
+<section class="band" style="padding-block:6px 0" aria-label="Finals today"><div id="todayBan"></div></section>
 
 <style>
 .calwrap{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:22px;align-items:start}
@@ -108,7 +116,9 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
 .navs{display:flex;gap:8px}.navs .btn{padding:6px 12px;font-size:20px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .dow{text-align:center;color:var(--soft);font-size:15px}
-.cell{min-height:92px;border-top:2px dashed var(--dot);padding:4px 3px;display:flex;flex-direction:column;gap:3px}
+.cell{min-height:92px;border:0;border-top:2px dashed var(--dot);padding:4px 3px;display:flex;flex-direction:column;gap:3px;font:inherit;color:inherit;background:none;text-align:left;cursor:pointer;width:100%;border-radius:0}
+.cell:hover{background:var(--wash);border-radius:10px 4px 12px 4px}
+.hint{margin:-4px 0 8px;color:var(--soft)}
 .cell.out{opacity:.35}
 .dn{font-family:Caveat,cursive;font-size:22px;line-height:1;align-self:flex-start;padding:2px 6px}
 .today .dn{border:2.5px solid var(--red);border-radius:50% 45% 55% 40%;color:var(--red)}
@@ -132,6 +142,7 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
       <h2 id="mname"></h2>
       <div class="navs"><button class="btn" data-act="mprev" aria-label="Previous month">‹</button><button class="btn" data-act="mnow">Today</button><button class="btn" data-act="mnext" aria-label="Next month">›</button></div>
     </div>
+    <p class="hint">Tap a day to add your final, or to see who has one.</p>
     <div class="grid" id="cal"></div>
   </div>
   <aside class="next sk"><h2>Coming up</h2><div id="next"></div></aside>
@@ -218,6 +229,10 @@ dialog::backdrop{background:rgba(20,22,26,.45)}
 .exlist li{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:2px dashed var(--dot)}
 .exlist li span{flex:1}
 .exadd{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1.2fr) minmax(0,.9fr) auto;gap:8px}
+.dayppl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px;margin:6px 0 16px}
+.dp{padding:12px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px}
+.dp .h{width:96px;height:96px}.dp b{font-size:20px;font-weight:400}.dp span{color:var(--soft)}
+.dayform h3{font-size:28px;margin-bottom:8px}.dayform .exadd{grid-template-columns:minmax(0,1.6fr) minmax(0,.9fr) auto}
 .foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:18px}
 .who{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px;margin:10px 0 16px}
 .who button{font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--ink);border-radius:20px 8px 20px 8px;padding:10px;cursor:pointer}
@@ -230,6 +245,7 @@ dialog::backdrop{background:rgba(20,22,26,.45)}
 </style>
 <dialog id="dProf"><form class="dlg sk" id="fProf"></form></dialog>
 <dialog id="dWho"><div class="dlg sk" id="who"></div></dialog>
+<dialog id="dDay"><div class="dlg sk" id="day"></div></dialog>
 <dialog id="dWin"><div class="dlg sk reveal" id="win"></div></dialog>
 
 <script>
@@ -379,7 +395,27 @@ function wins(){
 /* ---------- render ---------- */
 let calM=new Date();calM.setDate(1);
 let bd=TODAY;
-function render(){if(!meta)return;renderMe();renderCal();renderNext();renderBoard();renderFame()}
+function render(){if(!meta)return;renderMe();renderToday();renderCal();renderNext();renderBoard();renderFame();if($('#dDay').open&&!$('#day').contains(document.activeElement))drawDay()}
+function renderToday(){
+  const el=$('#todayBan');if(!S.students.length){el.innerHTML='';return}
+  const t=examsAll().filter(e=>e.d===TODAY);
+  if(!t.length){el.innerHTML=`<div class="ban sk"><div class="txt"><h3>No one has a final today</h3><p>A free day: get ahead on your list and go for the crown.</p></div></div>`;return}
+  const ppl=[...new Map(t.map(e=>[e.s.id,e.s])).values()],nm=ppl.map(s=>esc(s.name));
+  const join=a=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1];
+  const title=ppl.length===1?`${nm[0]} has a final today!`:`${join(nm)} have finals today!`;
+  const det=ppl.map(s=>`<b>${esc(s.name)}</b>: ${join(t.filter(e=>e.s.id===s.id).map(e=>esc(e.c)+(e.t?' at '+esc(e.t):'')))}`).join(' · ');
+  el.innerHTML=`<div class="ban luck sk"><div class="heads">${ppl.map(s=>head(s.av)).join('')}</div><div class="txt"><h3>${title}</h3><p>${det}</p><div class="gl">Good luck, ${join(nm)}!</div></div></div>`;
+}
+let dayK=null;
+function openDay(k){dayK=k;drawDay();$('#dDay').showModal()}
+function drawDay(){
+  const k=dayK,list=examsAll().filter(e=>e.d===k),mine=byId(me);
+  $('#day').innerHTML=`<h2>${esc(nice(k,{weekday:'long',day:'numeric',month:'long'}))}</h2>
+${list.length?`<div class="dayppl">${list.map(e=>`<div class="dp sk">${head(e.s.av)}<b>${esc(e.s.name)}</b><span>${esc(e.c)}${e.t?' · '+esc(e.t):''}</span>${e.s.id===me?`<button type="button" class="linkish" data-act="daydel" data-id="${esc(e.id)}">Remove</button>`:''}</div>`).join('')}</div>`:'<p class="empty">No one has a final on this day yet.</p>'}
+${mine?`<form class="dayform" data-form="dayex"><h3>Add my final on this day</h3><div class="exadd"><input name="c" placeholder="Final name, e.g. ICS 474" maxlength="40" required aria-label="Final name"><input name="t" type="time" aria-label="Time (optional)"><button class="btn hot">Add final</button></div></form>`
+:`<p>Make your character first, then tap a day to add your finals.</p><button type="button" class="btn hot" data-act="newfromday">Make your character</button>`}
+<div class="foot"><span></span><button type="button" class="btn" data-act="close">Close</button></div>`;
+}
 
 function renderMe(){
   const s=byId(me);
@@ -388,7 +424,7 @@ function renderMe(){
     :`<div style="display:flex;gap:10px;flex-wrap:wrap">${S.students.length?'<button class="btn" data-act="who">I’m already in</button>':''}<button class="btn hot" data-act="new">Make your character</button></div>`;
 }
 function examsAll(){
-  const out=[];S.students.forEach(s=>(s.exams||[]).forEach(e=>{if(e&&e.d)out.push({s,c:e.c||'Exam',d:e.d,t:e.t||''})}));
+  const out=[];S.students.forEach(s=>(s.exams||[]).forEach(e=>{if(e&&e.d)out.push({s,id:e.id,c:e.c||'Exam',d:e.d,t:e.t||''})}));
   return out.sort((a,b)=>(a.d+a.t).localeCompare(b.d+b.t));
 }
 function renderCal(){
@@ -399,7 +435,7 @@ function renderCal(){
     const d=new Date(start);d.setDate(start.getDate()+i);const k=ymd(d);
     if(i===35&&d.getMonth()!==calM.getMonth())break;
     const list=ex.filter(e=>e.d===k);
-    h+=`<div class="cell${d.getMonth()!==calM.getMonth()?' out':''}${k===TODAY?' today':''}"><span class="dn">${d.getDate()}</span>${list.map(e=>`<span class="chip" title="${esc(e.s.name)}: ${esc(e.c)}${e.t?' · '+esc(e.t):''}">${head(e.s.av)}<b>${esc(e.c)}</b></span>`).join('')}</div>`;
+    h+=`<button type="button" class="cell${d.getMonth()!==calM.getMonth()?' out':''}${k===TODAY?' today':''}" data-act="day" data-d="${k}" aria-label="${esc(nice(k))}${list.length?', '+list.length+' final'+(list.length>1?'s':''):''}"><span class="dn">${d.getDate()}</span>${list.map(e=>`<span class="chip" title="${esc(e.s.name)}: ${esc(e.c)}${e.t?' · '+esc(e.t):''}">${head(e.s.av)}<b>${esc(e.c)}</b></span>`).join('')}</button>`;
   }
   $('#cal').innerHTML=h;
 }
@@ -465,8 +501,8 @@ function drawProfile(first){
 <div class="row"><span>Face</span><div class="opts">${op('face',FACES)}</div></div>
 <div class="row"><span>Extra</span><div class="opts">${op('extra',EXTRAS)}</div></div></div></div>
 <h2 style="font-size:32px;margin-top:8px">My final exams</h2>
-<ul class="exlist">${draft.exams.length?draft.exams.slice().sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t)).map(e=>`<li><span><b>${esc(e.c)}</b> · ${esc(nice(e.d))}${e.t?' · '+esc(e.t):''}</span><button type="button" class="linkish" data-act="delex" data-id="${esc(e.id)}">Remove</button></li>`).join(''):'<li class="empty">No exams added yet.</li>'}</ul>
-<div class="exadd"><input id="eC" placeholder="Course, e.g. ICS 474" maxlength="40" aria-label="Course"><input id="eD" type="date" aria-label="Exam date"><input id="eT" type="time" aria-label="Exam time"><button type="button" class="btn" data-act="addex">Add exam</button></div>
+<ul class="exlist">${draft.exams.length?draft.exams.slice().sort((x,y)=>(x.d+x.t).localeCompare(y.d+y.t)).map(e=>`<li><span><b>${esc(e.c)}</b> · ${esc(nice(e.d))}${e.t?' · '+esc(e.t):''}</span><button type="button" class="linkish" data-act="delex" data-id="${esc(e.id)}">Remove</button></li>`).join(''):'<li class="empty">No finals yet. Tap a day on the calendar to add one.</li>'}</ul>
+<p class="hint">To add a final, close this and tap its day on the calendar.</p>
 <div class="foot"><div>${isNew?'':'<button type="button" class="linkish" data-act="delme" style="color:var(--red)">Delete my character</button>'}</div><div style="display:flex;gap:10px"><button type="button" class="btn" data-act="close">Cancel</button><button type="submit" class="btn hot">${isNew?'Join the squad':'Save'}</button></div></div>`;
 }
 $('#fProf').addEventListener('submit',e=>{
@@ -499,6 +535,9 @@ document.addEventListener('click',e=>{
   if(a==='newfromwho'){$('#dWho').close();openProfile(null)}
   if(a==='tog'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)save('todos',{...t,done:!t.done,doneAt:t.done?0:Date.now()})}
   if(a==='deltodo'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)del('todos',id)}
+  if(a==='day')openDay(b.dataset.d);
+  if(a==='newfromday'){$('#dDay').close();openProfile(null)}
+  if(a==='daydel'){const s=byId(me);if(s){save('students',{...s,exams:(s.exams||[]).filter(x=>x.id!==id)});drawDay()}}
   if(a==='crown'){
     const w=winnerOf(bd),s=w&&byId(w.sid);if(!s)return;
     save('crowns',{id:'d'+bd,date:bd,sid:s.id,done:w.done,total:w.total,at:Date.now()});
@@ -507,6 +546,10 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('submit',e=>{
+  const df=e.target.closest('[data-form=dayex]');
+  if(df){e.preventDefault();const s=byId(me),c=df.c.value.trim();if(!s||!c)return;
+    save('students',{...s,exams:[...(s.exams||[]),{id:uid(),c,d:dayK,t:df.t.value}]});drawDay();
+    const i=document.querySelector('[data-form=dayex] input');i&&i.focus();return}
   const f=e.target.closest('[data-form=todo]');if(!f)return;e.preventDefault();
   const v=f.t.value.trim();if(!v||!me)return;f.t.value='';
   save('todos',{id:uid(),sid:me,date:bd,text:v,done:false,doneAt:0,at:Date.now()});
