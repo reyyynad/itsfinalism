@@ -80,6 +80,11 @@ module.exports = async (req, res) => {
 
       const code = String(b.code || '').toLowerCase();
       if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Bad group code' });
+      if (b.action === 'delete') {
+        const g = 'g:' + code;
+        await pipe([['DEL', g + ':meta', g + ':students', g + ':todos', g + ':crowns']]);
+        return res.status(200).json({ ok: true });
+      }
       if (!Object.prototype.hasOwnProperty.call(COLS, b.col)) return res.status(400).json({ error: 'Bad collection' });
       const k = 'g:' + code, key = k + ':' + b.col;
 

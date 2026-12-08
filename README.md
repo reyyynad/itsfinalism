@@ -1,38 +1,116 @@
-# Finals Squad
+# 👑 itsfinalism
 
-A shared study board for final exams. Someone creates a group and gets a link like
-`https://your-site.vercel.app/g/k7m2pq9x`. Everyone who opens that link sees the same
-calendar, sticky-note to-dos, daily winners and hall of fame. Everything is saved, so the
-same link keeps working every day.
+**A game to handle finalism with your friends.**
 
-## Files
+Finals season is a boss fight, and it's easier as a team. itsfinalism turns studying into a daily game for your group: everyone draws a character, pins their to-dos on a shared sketch board, and checks them off. At the end of every day, one person takes the crown.
 
-- `index.html` is the whole website (landing page and group board).
-- `api/group.js` is the serverless function that saves and loads group data.
-- `vercel.json` makes `/g/<code>` links open the site.
+---
 
-## Deploy on Vercel (about 5 minutes)
+## 🎮 How to play
 
-1. Put this folder in a GitHub repo (or run `npx vercel` inside the folder).
-2. In Vercel, go to **Add New → Project**, import the repo and press **Deploy**. No build settings are needed.
-3. Open the project, go to **Storage → Create Database → Upstash (Redis)**, create the free
-   database and **connect it to this project**. This adds the `KV_REST_API_URL` and
-   `KV_REST_API_TOKEN` environment variables automatically. Variables named
-   `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` work too.
-4. Go to **Deployments → ⋯ → Redeploy** so the site picks up the database.
-5. Open your site, press **Create group link** and send the link to your group.
+### 1. Start a squad
+One person opens the site and presses **Create group link**. The group is called **CS Seniors** unless you rename it. You get a private link like this one:
 
-## How it behaves
+```
+https://itsfinalism.vercel.app/g/k7m2pq9x
+```
 
-- The board opens on today's date. Past days stay saved, and you can move between days with ‹ ›.
-- The winner of a day has the most to-dos checked off. Ties go to the highest percentage done,
-  then to whoever finished first. Pressing **End session & crown winner** locks the result in.
-  If nobody presses it, the leader is crowned automatically once the day ends.
-- Open pages refresh every 5 seconds, so everyone sees each other's progress live.
-- Each browser remembers which character is yours, per group.
+Drop it in the group chat. That link *is* your squad, and it works every day until finals are over.
 
-## Privacy note
+### 2. Make your character
+Each player presses **Make your character** and picks:
 
-Anyone who has a group link can view and edit that group, so share it only with your group.
-Codes are random, 8 characters long, and can't be guessed in practice.
-# Finals-Squad
+| Option | Choices |
+|---|---|
+| Name | Whatever your friends call you |
+| Skin | 6 tones |
+| Hair | Short, long, bun, curly, hijab, cap, none |
+| Hair / scarf colour | 10 colours |
+| Shirt | 10 colours |
+| Face | Smile, grin, focused, wow |
+| Extra | Glasses, headphones, or nothing |
+
+Can't decide? Hit **Surprise me** for a random look.
+
+### 3. Add your finals
+In your character card, add each exam: course, date and time. Your face shows up on those days in the **shared calendar**, and the **Coming up** list counts down to the next exam ("in 3 days", "tomorrow"…).
+
+### 4. Plan your day
+Open the **sketch board**. Your column is at the front. Write today's to-dos, and each one becomes a sticky note.
+
+> 📝 Small, clear tasks score better than one giant "study everything" note.
+
+### 5. Check things off
+Tap the box on a sticky note when it's done. Your progress bar fills up, and everyone in the squad sees it live (the page refreshes every few seconds).
+
+You can only tick **your own** notes. No checking things off for your friends 👀
+
+### 6. Crown the winner 👑
+Whoever is ahead wears the crown on the board all day. When the session ends, press **End session & crown winner** to lock it in with a little celebration.
+
+Forgot to press it? No problem: the leader is crowned automatically at midnight. **Every day has a winner.**
+
+---
+
+## 🏆 Scoring rules
+
+The crown goes to the player with:
+
+1. **The most tasks checked off** that day
+2. If tied, **the highest % of their list done**
+3. If still tied, **whoever finished their last task first**
+
+So a list of 5 with everything done beats a list of 20 with 3 done. Plan honestly, finish strong.
+
+---
+
+## 📈 Achievements
+
+| Where | What you see |
+|---|---|
+| Your column | Crowns won and all-time tasks done |
+| Hall of fame | Everyone ranked by crowns. The top player wears one |
+| Daily winners | Who won each day, with their score |
+| ‹ › arrows | Go back to any past day and see who won it |
+
+Nothing resets. Come back tomorrow with the same link and your whole history is still there.
+
+---
+
+## ❓ FAQ
+
+**I opened the link on a new phone and it doesn't know me.**
+Press **I'm already in** and tap your character.
+
+**Can I edit my exams or look later?**
+Yes, press **Edit me** at the top.
+
+**Can I be in more than one squad?**
+Yes. Each group has its own link, and the home page lists the groups you've opened.
+
+**Is it private?**
+Anyone with your group's link can see and edit it, so share it only with your squad. Links are random 8-character codes that can't be guessed.
+
+---
+
+## 🛠 For the person deploying it
+
+The project is three files and needs no build step:
+
+```
+index.html      the whole game (home page + squad board)
+api/group.js    saves and loads squad data
+vercel.json     makes /g/<code> links work
+```
+
+**Deploy on Vercel:**
+
+1. Push this folder to GitHub (or run `npx vercel` inside it).
+2. In Vercel, go to **Add New → Project**, import it, name it `itsfinalism` and press **Deploy**.
+3. In the project, go to **Storage → Create Database → Upstash (Redis)** and pick the free plan. Connect it to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
+4. Go to **Deployments → ⋯ → Redeploy**.
+5. Open the site, create your squad, and send the link. 🎉
+
+---
+
+*Good luck on your finals. May the crown be yours.* 👑

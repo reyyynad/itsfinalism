@@ -94,7 +94,7 @@ input{font:inherit;font-size:17px;color:var(--ink);background:var(--card);border
   <div class="brand">
     <p class="kicker"><a href="/">itsfinalism</a> · a game to handle finalism with your friends</p>
     <h1><span id="gname">CS Seniors</span></h1>
-    <div class="share"><input id="glink" readonly aria-label="Group link"><button class="btn" data-act="copy">Copy group link</button><a class="linkish" href="/">All groups</a></div>
+    <div class="share"><input id="glink" readonly aria-label="Group link"><button class="btn" data-act="copy">Copy group link</button><a class="linkish" href="/">All groups</a><button class="linkish" data-act="delgroup" style="color:var(--red)">Delete group</button></div>
   </div>
   <div id="me"></div>
 </header>
@@ -251,9 +251,15 @@ dialog::backdrop{background:rgba(20,22,26,.45)}
 @keyframes drop{from{transform:translateY(-60px);opacity:0}}
 @media(max-width:600px){.studio{grid-template-columns:1fr}.exadd{grid-template-columns:1fr 1fr}.exadd .btn{grid-column:span 2}}
 </style>
+<footer class="band" style="color:var(--soft);font-size:14px;text-align:center">itsfinalism · version 5</footer>
 <dialog id="dProf"><form class="dlg sk" id="fProf"></form></dialog>
 <dialog id="dWho"><div class="dlg sk" id="who"></div></dialog>
 <div id="toast" class="sk" role="status" hidden></div>
+<dialog id="dDel"><form class="dlg sk" id="fDel"><h2>Delete this group?</h2>
+<p>This removes <b id="delName"></b> for everyone: all characters, finals, to-dos and crowns. The group link stops working. <b>This can’t be undone.</b></p>
+<label style="display:block;color:var(--soft);font-size:15px">Type the group name to confirm<input id="delIn" autocomplete="off" style="margin-top:4px"></label>
+<p id="delErr" style="color:var(--red);min-height:1em;margin:8px 0 0"></p>
+<div class="foot"><span></span><div style="display:flex;gap:10px"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn hot" id="delBtn" disabled>Delete group</button></div></div></form></dialog>
 <dialog id="dDay"><div class="dlg sk" id="day"></div></dialog>
 <dialog id="dWin"><div class="dlg sk reveal" id="win"></div></dialog>
 
@@ -543,6 +549,7 @@ document.addEventListener('click',e=>{
   if(a==='newfromwho'){$('#dWho').close();openProfile(null)}
   if(a==='tog'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)save('todos',{...t,done:!t.done,doneAt:t.done?0:Date.now()})}
   if(a==='deltodo'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)del('todos',id)}
+  if(a==='delgroup'){$('#delName').textContent=meta.name;$('#delIn').value='';$('#delBtn').disabled=true;$('#delErr').textContent='';$('#dDel').showModal();$('#delIn').focus()}
   if(a==='day')openDay(b.dataset.d);
   if(a==='newfromday'){$('#dDay').close();backToDay=dayK;openProfile(null)}
   if(a==='daydel'){const s=byId(me);if(s){save('students',{...s,exams:(s.exams||[]).filter(x=>x.id!==id)});drawDay()}}
@@ -564,6 +571,14 @@ document.addEventListener('submit',e=>{
   setTimeout(()=>{const i=document.querySelector('[data-form=todo] input');i&&i.focus()},30);
 });
 
+$('#delIn').addEventListener('input',e=>{$('#delBtn').disabled=e.target.value.trim().toLowerCase()!==String(meta&&meta.name).trim().toLowerCase()});
+$('#fDel').addEventListener('submit',async e=>{
+  e.preventDefault();const btn=$('#delBtn');btn.disabled=true;btn.textContent='Deleting…';stopPoll();
+  try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'delete',code:CODE})});
+    if(!r.ok)throw 0;ls.set('fs-groups',ls.get('fs-groups',[]).filter(g=>g.code!==CODE));try{localStorage.removeItem('fs-me-'+CODE)}catch(x){}
+    location.href='/';
+  }catch(x){$('#delErr').textContent='Couldn’t delete the group. Check your connection and try again.';btn.disabled=false;btn.textContent='Delete group';startPoll()}
+});
 /* ---------- start ---------- */
 if(codeOk){
   $('#app').hidden=false;$('#glink').value=groupUrl(CODE);me=ls.get('fs-me-'+CODE,null);
