@@ -86,6 +86,16 @@ module.exports = async (req, res) => {
 
       const code = String(b.code || '').toLowerCase();
       if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Bad group code' });
+      if (b.action === 'rename') {
+        const name = clean(b.name, 40);
+        if (!name) return res.status(400).json({ error: 'Name is empty' });
+        const g = 'g:' + code;
+        const [m] = await pipe([['GET', g + ':meta']]);
+        if (!m) return res.status(404).json({ error: 'Group not found' });
+        const meta = JSON.parse(m); meta.name = name;
+        await pipe([['SET', g + ':meta', JSON.stringify(meta)], ['INCR', g + ':v']]);
+        return res.status(200).json({ ok: true, name });
+      }
       if (b.action === 'delete') {
         const g = 'g:' + code;
         await pipe([['DEL', g + ':meta', g + ':students', g + ':todos', g + ':crowns', g + ':v']]);

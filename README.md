@@ -24,11 +24,11 @@ Each player presses **Make your character** and picks:
 |---|---|
 | Name | Whatever your friends call you |
 | Skin | 6 tones |
-| Hair | Short, long, bun, curly, hijab, cap, none |
+| Hair | Short, long, bun, curly, hijab, none |
 | Hair / scarf colour | 10 colours |
 | Shirt | 10 colours |
 | Face | Smile, grin, focused, wow |
-| Extra | Glasses, headphones, or nothing |
+| Accessories | Glasses, headphones, cap (wear any mix) |
 
 Can't decide? Hit **Surprise me** for a random look.
 
@@ -98,7 +98,9 @@ Anyone with your group's link can see and edit it, so share it only with your sq
 The project is three files and needs no build step:
 
 ```
-index.html      the whole game (home page + squad board)
+index.html      the page layout (home page + squad board)
+style.css       the look: colours, sketch borders, layout
+script.js       the game: characters, calendar, to-dos, crowns, saving
 api/group.js    saves and loads squad data
 vercel.json     makes /g/<code> links work
 ```
