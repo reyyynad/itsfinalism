@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 70L24 22L40 44L50 14L60 44L76 22L82 70Z' fill='%23f2b632' stroke='%2322262e' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=7">
+<link rel="stylesheet" href="/style.css?v=8">
 </head>
 <body>
 
@@ -89,10 +89,16 @@
 </main>
 </div>
 
-<footer class="band" style="color:var(--soft);font-size:14px;text-align:center">itsfinalism · version 7</footer>
+<footer class="band" style="color:var(--soft);font-size:14px;text-align:center">itsfinalism · version 8</footer>
 <dialog id="dProf"><form class="dlg sk" id="fProf"></form></dialog>
 <dialog id="dWho"><div class="dlg sk" id="who"></div></dialog>
 <div id="toast" class="sk" role="status" hidden></div>
+<dialog id="dMove"><form class="dlg sk" id="fMove"><h2>Move this task</h2>
+<p class="mvtask"><b id="mvText"></b><br><small>Planned for <span id="mvFrom"></span></small></p>
+<div class="opts" id="mvQuick"></div>
+<label class="mvpick">Or pick a day<input type="date" id="mvD" required></label>
+<p id="mvErr" style="color:var(--red);min-height:1em;margin:6px 0 0"></p>
+<div class="foot"><span></span><div style="display:flex;gap:10px"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn hot">Move</button></div></div></form></dialog>
 <dialog id="dRen"><form class="dlg sk" id="fRen"><h2>Rename this group</h2>
 <label style="display:block;color:var(--soft);font-size:15px">New group name<input id="renIn" maxlength="40" required autocomplete="off" style="margin-top:4px"></label>
 <p id="renErr" style="color:var(--red);min-height:1em;margin:8px 0 0"></p>
@@ -105,6 +111,6 @@
 <dialog id="dDay"><div class="dlg sk" id="day"></div></dialog>
 <dialog id="dWin"><div class="dlg sk reveal" id="win"></div></dialog>
 
-<script src="/script.js?v=7"></script>
+<script src="/script.js?v=8"></script>
 </body>
 </html>

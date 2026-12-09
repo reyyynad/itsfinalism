@@ -131,7 +131,7 @@ function del(col,id){S[col]=S[col].filter(x=>x.id!==id);render();return send({co
 
 /* ---------- scoring ---------- */
 function standings(d){
-  return S.students.map(s=>{const t=S.todos.filter(x=>x.sid===s.id&&x.date===d),dn=t.filter(x=>x.done);
+  return S.students.map(s=>{const t=S.todos.filter(x=>x.sid===s.id&&x.date===d&&!x.movedTo),dn=t.filter(x=>x.done);
     return{s,t,total:t.length,done:dn.length,last:dn.length?Math.max(...dn.map(x=>x.doneAt||0)):Infinity}})
   .sort((a,b)=>b.done-a.done||(b.total?b.done/b.total:0)-(a.total?a.done/a.total:0)||a.last-b.last||String(a.s.name).localeCompare(b.s.name));
 }
@@ -162,7 +162,22 @@ function renderToday(){
   const det=ppl.map(s=>`<b>${esc(s.name)}</b>: ${join(t.filter(e=>e.s.id===s.id).map(e=>esc(e.c)+(e.t?' at '+esc(e.t):'')))}`).join(' · ');
   el.innerHTML=`<div class="ban luck sk"><div class="heads">${ppl.map(s=>head(s.av)).join('')}</div><div class="txt"><h3>${title}</h3><p>${det}</p><div class="gl">Good luck, ${join(nm)}!</div></div></div>`;
 }
-let dayK=null,backToDay=null;
+let dayK=null,backToDay=null,moveId=null;
+function openMove(t){
+  moveId=t.id;const base=t.date>TODAY?t.date:TODAY;
+  const q=[[shiftDay(t.date,1),'Next day'],[shiftDay(t.date,2),'In 2 days'],[shiftDay(t.date,7),'Next week']].filter(([d])=>d>=TODAY);
+  $('#mvText').textContent=t.text;$('#mvFrom').textContent=nice(t.date);
+  $('#mvQuick').innerHTML=q.map(([d,l])=>`<button type="button" class="opt" data-act="mvquick" data-d="${d}">${l} <small>· ${esc(nice(d,{weekday:'short',day:'numeric'}))}</small></button>`).join('');
+  $('#mvD').value=shiftDay(base,1);$('#mvD').min=TODAY;$('#mvErr').textContent='';$('#dMove').showModal();
+}
+function doMove(id,d){
+  const t=S.todos.find(x=>x.id===id);if(!t||!d)return;
+  if(d===t.date){$('#mvErr').textContent='That’s the same day — pick another one.';return}
+  const nid=uid();
+  save('todos',{id:nid,sid:t.sid,date:d,text:t.text,done:false,doneAt:0,at:Date.now(),movedFrom:t.date});
+  save('todos',{...t,movedTo:d,movedId:nid});
+  $('#dMove').close();toast('Moved to '+nice(d)+'. It stays on '+nice(t.date)+' as delayed.');
+}
 let toastT=null;function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3200)}
 function openDay(k){dayK=k;drawDay();$('#dDay').showModal();const i=$('#day input[name=c]');if(i)i.focus();else{const b=$('#day [data-act=newfromday]');b&&b.focus()}}
 function drawDay(){
@@ -221,11 +236,16 @@ function renderBoard(){
   const order=[...st].sort((a,b)=>(b.s.id===me)-(a.s.id===me));
   $('#cols').innerHTML=order.map(r=>{
     const s=r.s,mine=s.id===me,ci=Math.max(0,S.students.indexOf(s))%NOTE.length,pct=r.total?Math.round(r.done/r.total*100):0;
-    const all=S.todos.filter(t=>t.sid===s.id),allDone=all.filter(t=>t.done).length,wn=tally[s.id]||0;
-    const notes=r.t.sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>`<div class="note${t.done?' done':''}" style="--c:${NOTE[ci]};--r:${rot(t.id)}deg"><button class="ck" data-act="tog" data-id="${esc(t.id)}"${mine?'':' disabled'} aria-label="${t.done?'Mark not done':'Mark done'}">${tick(t.done)}</button><span>${esc(t.text)}</span>${mine?`<button class="x" data-act="deltodo" data-id="${esc(t.id)}" aria-label="Delete to-do">×</button>`:''}</div>`).join('');
+    const all=S.todos.filter(t=>t.sid===s.id),allDone=all.filter(t=>t.done&&!t.movedTo).length,wn=tally[s.id]||0;
+    const from=t=>t.movedFrom?`<small class="tag">delayed from ${esc(nice(t.movedFrom,{weekday:'short',day:'numeric',month:'short'}))}</small>`:'';
+    const txt=t=>mine&&!t.done?`<button type="button" class="ntext" data-act="move" data-id="${esc(t.id)}" title="Tap to move to another day">${esc(t.text)}${from(t)}</button>`:`<span>${esc(t.text)}${from(t)}</span>`;
+    const notes=r.t.sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>`<div class="note${t.done?' done':''}" style="--c:${NOTE[ci]};--r:${rot(t.id)}deg"><button class="ck" data-act="tog" data-id="${esc(t.id)}"${mine?'':' disabled'} aria-label="${t.done?'Mark not done':'Mark done'}">${tick(t.done)}</button>${txt(t)}${mine?`<button class="x" data-act="deltodo" data-id="${esc(t.id)}" aria-label="Delete to-do">×</button>`:''}</div>`).join('');
+    const ghosts=S.todos.filter(x=>x.sid===s.id&&x.date===bd&&x.movedTo).sort((a,b)=>(a.at||0)-(b.at||0)).map(t=>{
+      const copy=S.todos.find(x=>x.id===t.movedId),canUndo=mine&&copy&&!copy.done&&!copy.movedTo;
+      return `<div class="note ghost"><span class="gtxt"><span class="gt">${esc(t.text)}</span><small class="mv">delayed → moved to ${esc(nice(t.movedTo))}</small></span>${canUndo?`<button type="button" class="linkish" data-act="unmove" data-id="${esc(t.id)}">Undo</button>`:''}${mine?`<button class="x" data-act="deltodo" data-id="${esc(t.id)}" aria-label="Remove moved note">×</button>`:''}</div>`}).join('');
     return `<section class="col sk"><header>${head(s.av,w&&w.sid===s.id)}<div style="flex:1"><h3>${esc(s.name)}${mine?' <small>(you)</small>':''}</h3><div class="meter"><i style="width:${pct}%"></i></div><small>${r.done}/${r.total} done today</small></div></header>
 <div class="stats"><span>Crowns <b>${wn}</b></span><span>All-time done <b>${allDone}</b></span></div>
-<div class="notes">${notes||`<p class="empty">${mine?'Nothing planned yet — add your first to-do.':'No to-dos for this day.'}</p>`}</div>
+<div class="notes">${notes||(ghosts?'':`<p class="empty">${mine?'Nothing planned yet — add your first to-do.':'No to-dos for this day.'}</p>`)}${ghosts}</div>${mine&&r.t.some(t=>!t.done)?'<p class="tip">Tap a task to move it to another day.</p>':''}
 ${mine?`<form class="add" data-form="todo"><input name="t" placeholder="Add a to-do…" maxlength="140" required aria-label="New to-do"><button class="btn">Add</button></form>`:''}</section>`;
   }).join('');
   const ni=document.querySelector('[data-form=todo] input');if(ni){ni.value=keep;if(foc)ni.focus()}
@@ -291,6 +311,9 @@ document.addEventListener('click',e=>{
   if(a==='pick'){setMe(id);$('#dWho').close();render()}
   if(a==='newfromwho'){$('#dWho').close();openProfile(null)}
   if(a==='tog'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)save('todos',{...t,done:!t.done,doneAt:t.done?0:Date.now()})}
+  if(a==='move'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me&&!t.done)openMove(t)}
+  if(a==='mvquick'){doMove(moveId,b.dataset.d)}
+  if(a==='unmove'){const g=S.todos.find(x=>x.id===id);if(g&&g.sid===me){const c=S.todos.find(x=>x.id===g.movedId);if(c)del('todos',c.id);const ng={...g};delete ng.movedTo;delete ng.movedId;save('todos',ng);toast('Moved back to '+nice(g.date))}}
   if(a==='deltodo'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)del('todos',id)}
   if(a==='rengroup'){$('#renIn').value=meta.name;$('#renErr').textContent='';$('#dRen').showModal();$('#renIn').select()}
   if(a==='delgroup'){$('#delName').textContent=meta.name;$('#delIn').value='';$('#delBtn').disabled=true;$('#delErr').textContent='';$('#dDel').showModal();$('#delIn').focus()}
@@ -315,6 +338,7 @@ document.addEventListener('submit',e=>{
   setTimeout(()=>{const i=document.querySelector('[data-form=todo] input');i&&i.focus()},30);
 });
 
+$('#fMove').addEventListener('submit',e=>{e.preventDefault();doMove(moveId,$('#mvD').value)});
 $('#fRen').addEventListener('submit',async e=>{
   e.preventDefault();const n=$('#renIn').value.trim();if(!n)return;const btn=$('#renBtn');btn.disabled=true;
   pending++;
