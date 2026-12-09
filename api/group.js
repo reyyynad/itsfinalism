@@ -53,6 +53,10 @@ module.exports = async (req, res) => {
       const code = String((req.query && req.query.code) || '').toLowerCase();
       if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Bad group code' });
       const k = 'g:' + code;
+      // Cheap check first: 1 command. If nothing changed since the page's last copy, stop here.
+      const known = String((req.query && req.query.v) || '');
+      const [cur] = await pipe([['GET', k + ':v']]);
+      if (cur !== null && known && known === String(cur)) return res.status(200).json({ same: true, v: String(cur) });
       const [meta, s, t, c] = await pipe([
         ['GET', k + ':meta'],
         ['HGETALL', k + ':students'],
@@ -60,7 +64,9 @@ module.exports = async (req, res) => {
         ['HGETALL', k + ':crowns'],
       ]);
       if (!meta) return res.status(404).json({ error: 'Group not found' });
-      return res.status(200).json({ meta: JSON.parse(meta), students: items(s), todos: items(t), crowns: items(c) });
+      let ver = cur;
+      if (ver === null) { await pipe([['SET', k + ':v', '1', 'NX']]); ver = '1'; }
+      return res.status(200).json({ v: String(ver), meta: JSON.parse(meta), students: items(s), todos: items(t), crowns: items(c) });
     }
 
     if (req.method === 'POST') {
@@ -72,7 +78,7 @@ module.exports = async (req, res) => {
         const name = clean(b.name, 40) || 'CS Seniors';
         for (let i = 0; i < 6; i++) {
           const code = newCode();
-          const [ok] = await pipe([['SET', 'g:' + code + ':meta', JSON.stringify({ name, created: Date.now() }), 'NX']]);
+          const [ok] = await pipe([['SET', 'g:' + code + ':meta', JSON.stringify({ name, created: Date.now() }), 'NX'], ['SET', 'g:' + code + ':v', '1']]);
           if (ok === 'OK') return res.status(200).json({ code, name });
         }
         return res.status(500).json({ error: 'Could not create a group, try again' });
@@ -82,7 +88,7 @@ module.exports = async (req, res) => {
       if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Bad group code' });
       if (b.action === 'delete') {
         const g = 'g:' + code;
-        await pipe([['DEL', g + ':meta', g + ':students', g + ':todos', g + ':crowns']]);
+        await pipe([['DEL', g + ':meta', g + ':students', g + ':todos', g + ':crowns', g + ':v']]);
         return res.status(200).json({ ok: true });
       }
       if (!Object.prototype.hasOwnProperty.call(COLS, b.col)) return res.status(400).json({ error: 'Bad collection' });
@@ -98,13 +104,13 @@ module.exports = async (req, res) => {
         const [exists, len, has] = await pipe([['EXISTS', k + ':meta'], ['HLEN', key], ['HEXISTS', key, item.id]]);
         if (!exists) return res.status(404).json({ error: 'Group not found' });
         if (!has && len >= COLS[b.col]) return res.status(413).json({ error: 'This group is full' });
-        await pipe([['HSET', key, item.id, json]]);
+        await pipe([['HSET', key, item.id, json], ['INCR', k + ':v']]);
         return res.status(200).json({ ok: true });
       }
 
       if (b.op === 'del') {
         if (!ID_RE.test(String(b.id))) return res.status(400).json({ error: 'Bad id' });
-        await pipe([['HDEL', key, String(b.id)]]);
+        await pipe([['HDEL', key, String(b.id)], ['INCR', k + ':v']]);
         return res.status(200).json({ ok: true });
       }
       return res.status(400).json({ error: 'Unknown operation' });
