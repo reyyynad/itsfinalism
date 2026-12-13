@@ -3,6 +3,8 @@
 
 const crypto = require('crypto');
 const { pipe, ready, NOT_READY, clean, ID_RE } = require('./_lib/redis');
+const { ip, limit, countCmds, TOO_MANY, verifyHuman, humanNeeded } = require('./_lib/guard');
+const { fail } = require('./_lib/redis');
 
 const COLS = { students: 60, todos: 20000, crowns: 2000 }; // collection → max items
 const CODE_RE = /^[a-z0-9]{6,12}$/;
@@ -54,6 +56,8 @@ module.exports = async (req, res) => {
       b = b || {};
 
       if (b.action === 'create') {
+        await limit('create', ip(req), 60, 3600);                 // 60 new groups / hour / network (a whole campus can share one network)
+        if (!(await verifyHuman(b.human, ip(req)))) throw humanNeeded();
         const name = clean(b.name, 40) || 'CS Seniors';
         for (let i = 0; i < 6; i++) {
           const code = newCode();
@@ -64,6 +68,10 @@ module.exports = async (req, res) => {
       }
 
       const code = String(b.code || '').toLowerCase();
+      // Saves are limited per group (max 60 people) and, more loosely, per network.
+      const gk = String(b.code || '').toLowerCase().slice(0, 12);
+      const w = await pipe([...countCmds('gw', gk, 60), ...countCmds('write', ip(req), 60)]);
+      if (w[0] > 600 || w[2] > 5000) throw fail(429, TOO_MANY);
       if (!CODE_RE.test(code)) return res.status(400).json({ error: 'Bad group code' });
       if (b.action === 'rename') {
         const name = clean(b.name, 40);
@@ -108,6 +116,7 @@ module.exports = async (req, res) => {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ error: 'Method not allowed' });
   } catch (e) {
-    return res.status(500).json({ error: 'Server error' });
+    const status = e.status || 500;
+    return res.status(status).json({ error: status === 500 ? 'Server error' : e.message });
   }
 };

@@ -37,7 +37,7 @@ export function startGroup(CODE){
     }catch(err){status.textContent=(err&&err.message)||'Can’t reach the server right now — retrying…'}
   }
   let pollT=null;
-  function startPoll(){stopPoll();pollT=setInterval(()=>{if(!document.hidden)tickDay(),load()},15000)}
+  function startPoll(){stopPoll();pollT=setInterval(()=>{if(!document.hidden)tickDay(),load()},30000)} // every 30 s while visible; paused in background tabs
   function stopPoll(){clearInterval(pollT)}
   document.addEventListener('visibilitychange',()=>{if(!document.hidden&&codeOk){tickDay();load()}});
   function tickDay(){const t=ymd(new Date());if(t!==TODAY){if(bd===TODAY)bd=t;TODAY=t;render()}}
@@ -74,7 +74,7 @@ export function startGroup(CODE){
   /* ---------- render ---------- */
   let calM=new Date();calM.setDate(1);
   let bd=TODAY;
-  function render(){if(!meta)return;renderMe();renderToday();renderCal();renderNext();renderBoard();renderFame();if($('#dDay').open&&!$('#day').contains(document.activeElement))drawDay()}
+  function render(){if(!meta)return;renderMe();renderToday();renderCal();renderNext();renderFree();renderBoard();renderFame();if($('#dDay').open&&!$('#day').contains(document.activeElement))drawDay()}
   function renderToday(){
     const el=$('#todayBan');if(!S.students.length){el.innerHTML='';return}
     const t=examsAll().filter(e=>e.d===TODAY);
@@ -133,6 +133,30 @@ export function startGroup(CODE){
     }
     $('#cal').innerHTML=h;
   }
+  /* ---------- countdown to each person's last final ---------- */
+  function lastFinal(s){
+    const ex=(s.exams||[]).filter(e=>e&&e.d).sort((a,b)=>(a.d+(a.t||'')).localeCompare(b.d+(b.t||'')));
+    return ex.length?ex[ex.length-1]:null;
+  }
+  function freeInfo(s){
+    const e=lastFinal(s);if(!e)return null;
+    const days=Math.round((parse(e.d)-parse(TODAY))/864e5);
+    const at=parse(e.d);if(e.t){const [h,m]=e.t.split(':').map(Number);at.setHours(h||0,m||0)}
+    const ms=at-Date.now();
+    const dhm=x=>{const m=Math.floor(x/60000),d=Math.floor(m/1440),h=Math.floor(m%1440/60);return d?`${d}d ${h}h ${m%60}m`:h?`${h}h ${m%60}m`:`${m%60}m`};
+    if(days<0)return{e,state:'done',big:'Free!',small:'Finished all finals'};
+    if(days===0)return{e,state:'today',big:e.t&&ms>0?dhm(ms):'Today!',small:'Last final is today. Good luck!'};
+    return{e,state:'soon',big:e.t?dhm(ms):`${days} day${days===1?'':'s'}`,small:`until ${e.c} · ${nice(e.d)}${e.t?' · '+e.t:''}`};
+  }
+  function renderFree(){
+    const rows=S.students.map(s=>({s,f:freeInfo(s)})).filter(r=>r.f)
+      .sort((a,b)=>({done:2,today:0,soon:1}[a.f.state]-{done:2,today:0,soon:1}[b.f.state])||(a.f.e.d+(a.f.e.t||'')).localeCompare(b.f.e.d+(b.f.e.t||'')));
+    $('#free').innerHTML=rows.length?rows.map(({s,f})=>`<div class="ex free-${f.state}">${head(s.av,f.state==='done')}<div><b>${esc(s.name)}</b><small>${esc(f.small)}</small></div><span class="when" data-free="${esc(s.id)}">${esc(f.big)}</span></div>`).join('')
+      :'<p class="empty">Add your finals on the calendar to start your countdown.</p>';
+  }
+  // Keep the numbers ticking without redrawing the page.
+  setInterval(()=>{for(const el of document.querySelectorAll('[data-free]')){const s=byId(el.dataset.free),f=s&&freeInfo(s);if(f)el.textContent=f.big}},30000);
+
   function renderNext(){
     const up=examsAll().filter(e=>e.d>=TODAY).slice(0,8);
     $('#next').innerHTML=up.length?up.map(e=>{
@@ -167,6 +191,7 @@ export function startGroup(CODE){
         return `<div class="note ghost"><span class="gtxt"><span class="gt">${esc(t.text)}</span><small class="mv">delayed → moved to ${esc(nice(t.movedTo))}</small></span>${canUndo?`<button type="button" class="linkish" data-act="unmove" data-id="${esc(t.id)}">Undo</button>`:''}${mine?`<button class="x" data-act="deltodo" data-id="${esc(t.id)}" aria-label="Remove moved note">×</button>`:''}</div>`}).join('');
       return `<section class="col sk"><header>${head(s.av,w&&w.sid===s.id)}<div style="flex:1"><h3>${esc(s.name)}${mine?' <small>(you)</small>':''}</h3><div class="meter"><i style="width:${pct}%"></i></div><small>${r.done}/${r.total} done today</small></div></header>
   <div class="stats"><span>Crowns <b>${wn}</b></span><span>All-time done <b>${allDone}</b></span></div>
+  ${(()=>{const f=freeInfo(s);return f?`<div class="freepill free-${f.state}">${f.state==='done'?'Finished finals!':f.state==='today'?`Last final today${f.e.t?' · '+esc(f.big):''}`:`Free in <b data-free="${esc(s.id)}">${esc(f.big)}</b>`}</div>`:mine?'<div class="freepill">Tap your exam days on the calendar to start your countdown</div>':''})()}
   <div class="notes">${notes||(ghosts?'':`<p class="empty">${mine?'Nothing planned yet — add your first to-do.':'No to-dos for this day.'}</p>`)}${ghosts}</div>${mine&&r.t.some(t=>!t.done)?'<p class="tip">Tap a task to move it to another day.</p>':''}
   ${mine?`<form class="add" data-form="todo"><input name="t" placeholder="Add a to-do…" maxlength="140" required aria-label="New to-do"><button class="btn">Add</button></form>`:''}</section>`;
     }).join('');
@@ -178,6 +203,23 @@ export function startGroup(CODE){
       :'<p class="empty">No crowns yet. When a study day ends, its winner shows up here.</p>';
     $('#days').innerHTML=list.length?list.slice(0,10).map(x=>`<li>${head(x.s.av,true)}<span>${esc(x.s.name)} <small>· ${x.n} done</small></span><time>${esc(nice(x.d))}</time></li>`).join(''):'<li class="empty">Winners of past days will be listed here.</li>';
   }
+
+  /* ---------- undo a deleted task ---------- */
+  // After deleting, a note with "Undo" shows for 7 s; Ctrl/Cmd+Z works too.
+  let lastDeleted=null,undoUntil=0;
+  function offerUndo(t){
+    lastDeleted=t;undoUntil=Date.now()+7000;
+    const short=t.text.length>28?t.text.slice(0,26)+'…':t.text;
+    toast(`Deleted “${short}”`,{action:'Undo',onAction:undoDelete});
+  }
+  function undoDelete(){
+    if(!lastDeleted)return;const t=lastDeleted;lastDeleted=null;
+    if(S.todos.some(x=>x.id===t.id))return;
+    save('todos',t);toast('Task is back');
+  }
+  document.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&lastDeleted&&Date.now()<undoUntil&&!e.target.closest('input,textarea')){e.preventDefault();undoDelete()}
+  });
 
   /* ---------- character (uses the shared studio) ---------- */
   function openProfile(s){
@@ -216,7 +258,7 @@ export function startGroup(CODE){
     if(a==='move'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me&&!t.done)openMove(t)}
     if(a==='mvquick'){doMove(moveId,b.dataset.d)}
     if(a==='unmove'){const g=S.todos.find(x=>x.id===id);if(g&&g.sid===me){const c=S.todos.find(x=>x.id===g.movedId);if(c)del('todos',c.id);const ng={...g};delete ng.movedTo;delete ng.movedId;save('todos',ng);toast('Moved back to '+nice(g.date))}}
-    if(a==='deltodo'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me)del('todos',id)}
+    if(a==='deltodo'){const t=S.todos.find(x=>x.id===id);if(t&&t.sid===me){del('todos',id);offerUndo(t)}}
     if(a==='rengroup'){$('#renIn').value=meta.name;$('#renErr').textContent='';$('#dRen').showModal();$('#renIn').select()}
     if(a==='delgroup'){$('#delName').textContent=meta.name;$('#delIn').value='';$('#delBtn').disabled=true;$('#delErr').textContent='';$('#dDel').showModal();$('#delIn').focus()}
     if(a==='day')openDay(b.dataset.d);

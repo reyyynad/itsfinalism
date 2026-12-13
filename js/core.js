@@ -68,7 +68,16 @@ export function countryName(cc){
 
 /* ---------- toast + API ---------- */
 let toastT=null;
-export function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,3600)}
+// toast('Saved') · toast('Task deleted', {action:'Undo', onAction(){…}}) keeps an action button for 7 s.
+export function toast(m,opt){
+  const t=$('#toast');t.textContent='';
+  const s=document.createElement('span');s.textContent=m;t.appendChild(s);
+  if(opt&&opt.action){
+    const b=document.createElement('button');b.type='button';b.className='toast-act';b.textContent=opt.action;
+    b.addEventListener('click',()=>{clearTimeout(toastT);t.hidden=true;opt.onAction()});t.appendChild(b);
+  }
+  t.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>t.hidden=true,opt&&opt.action?7000:3600);
+}
 
 export async function api(url,body){
   const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -118,3 +127,32 @@ $('#fProf').addEventListener('submit',e=>{
   if(st.adult&&!$('#pAdult').checked)return;
   const out={name:n,av:norm(st.av)};$('#dProf').close();st.onSave(out);
 });
+
+/* ---------- "are you human?" check (Cloudflare Turnstile) ---------- */
+// Off until the site owner adds Turnstile keys in Vercel; then humanCheck()
+// shows a small pop-up and resolves with a one-time token (or null when off).
+let cfgP=null,tsP=null;
+export function siteConfig(){return cfgP||(cfgP=fetch('/api/config').then(r=>r.ok?r.json():{}).catch(()=>({})))}
+function loadTurnstile(){
+  return tsP||(tsP=new Promise((res,rej)=>{
+    const s=document.createElement('script');
+    s.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';s.async=true;
+    s.onload=()=>res(window.turnstile);
+    s.onerror=()=>{tsP=null;rej(new Error('Couldn’t load the human check. Check your connection and try again.'))};
+    document.head.appendChild(s);
+  }));
+}
+export async function humanCheck(){
+  const c=await siteConfig();if(!c.turnstile)return null;
+  const ts=await loadTurnstile();
+  const d=$('#dHuman'),box=$('#tsBox');box.innerHTML='';$('#tsErr').textContent='';
+  return new Promise((resolve,reject)=>{
+    let settled=false,wid=null;
+    const finish=(fn,v)=>{if(settled)return;settled=true;try{if(wid!==null)ts.remove(wid)}catch(e){}if(d.open)d.close();fn(v)};
+    d.addEventListener('close',()=>finish(reject,new Error('cancelled')),{once:true});
+    d.showModal();
+    wid=ts.render(box,{sitekey:c.turnstile,
+      callback:t=>finish(resolve,t),
+      'error-callback':()=>{$('#tsErr').textContent='That didn’t work. Close this and try again.'}});
+  });
+}

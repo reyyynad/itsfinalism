@@ -1,6 +1,9 @@
 // itsfinalism · home page (/)
 // First choice: study with a stranger. Second: join or create a group.
-import {$,esc,ls,head,api} from './core.js';
+import {$,esc,ls,head,api,humanCheck} from './core.js';
+
+// The home page's characters (used at the top and in the stranger card).
+const CREW=[{skin:2,hair:'curly',hc:0,shirt:1,face:'grin'},{skin:0,hair:'long',hc:0,shirt:3,face:'smile',glasses:true},{skin:3,hair:'long',hc:1,shirt:2,face:'focused',headphones:true}];
 
 export function remember(code,name){
   const r=ls.get('fs-groups',[]).filter(g=>g.code!==code);
@@ -9,8 +12,9 @@ export function remember(code,name){
 
 export function showLanding(msg){
   $('#landing').hidden=false;$('#app').hidden=true;$('#focus').hidden=true;
-  $('#crowd').innerHTML=[{skin:2,hair:'curly',hc:0,shirt:1,face:'grin'},{skin:0,hair:'long',hc:0,shirt:3,face:'smile',glasses:true},{skin:3,hair:'long',hc:1,shirt:2,face:'focused',headphones:true}].map((a,i)=>head(a,i===1)).join('');
-  $('#duo').innerHTML=`${head({skin:1,hair:'bun',hc:1,shirt:4,face:'focused',headphones:true})}<span class="duo-clock">50:00</span>${head({skin:4,hair:'short',hc:0,shirt:8,face:'smile',cap:true})}`;
+  $('#crowd').innerHTML=CREW.map((a,i)=>head(a,i===1)).join('');
+  // Same characters as the trio at the top of the page.
+  $('#duo').innerHTML=`${head(CREW[0])}<span class="duo-clock">50:00</span>${head(CREW[2])}`;
   const rec=ls.get('fs-groups',[]);
   $('#recentWrap').hidden=!rec.length;
   $('#recent').innerHTML=rec.map(g=>`<li><a class="btn" href="/g/${esc(g.code)}">${esc(g.name)}</a></li>`).join('');
@@ -24,7 +28,8 @@ $('#fJoin').addEventListener('submit',e=>{
 $('#fCreate').addEventListener('submit',async e=>{
   e.preventDefault();const btn=e.target.querySelector('button');btn.disabled=true;btn.textContent='Creating…';
   try{
-    const j=await api('/api/group',{action:'create',name:e.target.n.value});
+    const human=await humanCheck();            // null when the check is switched off
+    const j=await api('/api/group',{action:'create',name:e.target.n.value,human});
     remember(j.code,j.name);location.href='/g/'+j.code;
-  }catch(err){$('#lstatus').textContent=err.message||'Could not create the group. Try again.';btn.disabled=false;btn.textContent='Create group'}
+  }catch(err){$('#lstatus').textContent=err.message==='cancelled'?'':err.status===428?'The human check didn’t pass. Please try again.':(err.message||'Could not create the group. Try again.');btn.disabled=false;btn.textContent='Create group'}
 });

@@ -63,7 +63,7 @@ process.env.KV_REST_API_URL = 'http://127.0.0.1:' + DB_PORT;
 process.env.KV_REST_API_TOKEN = 'offline';
 
 /* ---------- the website ---------- */
-const apis = { '/api/group': require('./api/group.js'), '/api/focus': require('./api/focus.js') };
+const apis = { '/api/group': require('./api/group.js'), '/api/focus': require('./api/focus.js'), '/api/config': require('./api/config.js') };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const COUNTRY = (process.env.COUNTRY || 'SA').toUpperCase();
 

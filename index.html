@@ -8,7 +8,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 70L24 22L40 44L50 14L60 44L76 22L82 70Z' fill='%23f2b632' stroke='%2322262e' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=9">
+<link rel="stylesheet" href="/style.css?v=11">
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -26,7 +26,6 @@
   </section>
   <section class="band two">
     <div class="card sk stranger">
-      <span class="badge">New</span>
       <h2>Study with a stranger</h2>
       <p>Get paired with a student who's studying right now. Share what you'll finish, focus together until the timer ends, then check in.</p>
       <div class="duo" id="duo" aria-hidden="true"></div>
@@ -71,7 +70,7 @@
   <div id="lead"></div>
   <div class="cols" id="cols"></div>
 </div>
-  <aside class="next sk"><h2>Coming up</h2><div id="next"></div></aside>
+  <aside class="next sk"><h2>Coming up</h2><div id="next"></div><h2 class="freeh">Countdown to freedom</h2><p class="freesub">Time until each person’s last final</p><div id="free"></div></aside>
 </section>
 
 <section class="band" aria-label="Finals calendar">
@@ -99,7 +98,7 @@
   <div id="fview"></div>
 </div>
 
-<footer class="band foot-credit">Made by <a class="byline" href="https://renad-elsafi-portfolio.vercel.app/" target="_blank" rel="noopener">Renad <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5C5 15.6 1.5 12 1.5 7.3 1.5 4.2 3.9 1.8 6.9 1.8c2.1 0 3.9 1.1 5.1 2.9 1.2-1.8 3-2.9 5.1-2.9 3 0 5.4 2.4 5.4 5.5 0 4.7-3.5 8.3-10.5 13.2Z"/></svg></a></footer>
+<footer class="band foot-credit">Made by <a class="byline" href="https://renad-elsafi-portfolio.vercel.app/" target="_blank" rel="noopener">Renad Elsafi <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5C5 15.6 1.5 12 1.5 7.3 1.5 4.2 3.9 1.8 6.9 1.8c2.1 0 3.9 1.1 5.1 2.9 1.2-1.8 3-2.9 5.1-2.9 3 0 5.4 2.4 5.4 5.5 0 4.7-3.5 8.3-10.5 13.2Z"/></svg></a></footer>
 <dialog id="dProf"><form class="dlg sk" id="fProf"></form></dialog>
 <dialog id="dWho"><div class="dlg sk" id="who"></div></dialog>
 <div id="toast" class="sk" role="status" hidden></div>
@@ -129,9 +128,13 @@
 <label><input type="radio" name="reason" value="spam"> Spamming reactions</label>
 <label><input type="radio" name="reason" value="other"> Something else</label></div>
 <div class="foot"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn hot">Report and leave</button></div></form></dialog>
+<dialog id="dHuman"><div class="dlg sk human"><h2>Quick check</h2>
+<p>Just making sure you’re a real student, not a bot. This takes a second.</p>
+<div id="tsBox"></div><p id="tsErr" style="color:var(--red);min-height:1em;margin:8px 0 0"></p>
+<div class="foot"><span></span><button type="button" class="btn" data-act="close">Cancel</button></div></div></dialog>
 <dialog id="dDay"><div class="dlg sk" id="day"></div></dialog>
 <dialog id="dWin"><div class="dlg sk reveal" id="win"></div></dialog>
 
-<script type="module" src="/js/main.js?v=9"></script>
+<script type="module" src="/js/main.js?v=11"></script>
 </body>
 </html>

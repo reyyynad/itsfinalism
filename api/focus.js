@@ -12,6 +12,7 @@
 //   5. answer    After the timer: "did you finish?" and "continue together?"
 //   6. next      Both said continue → the same pair gets a fresh session.
 //   leave / report / me (personal stats)
+//   human        passes the Cloudflare check; valid 24 h for matching
 //
 // Storage (Upstash Redis)
 //   f:w:<len>         the waiting slot for that length (JSON, expires in 25 s)
@@ -24,9 +25,12 @@
 //   f:u:<pid>         a person's secret + stats (done, left, streak, best)
 //   f:b:<pid>         people this person blocked
 //   f:reports         last 500 reports, for review
+//   f:h:<pid>         "passed the human check" (expires after 24 h)
+//   rl:...            rate-limit counters (see api/_lib/guard.js)
 
 const crypto = require('crypto');
 const { pipe, ready, NOT_READY, clean, body, fail, ID_RE } = require('./_lib/redis');
+const { ip, limit, countCmds, TOO_MANY, humanCheckOn, verifyHuman, humanNeeded } = require('./_lib/guard');
 
 const LENS = [25, 50, 90];
 const REACTS = ['fire', 'coffee', 'muscle', 'clap', 'wave', 'check'];
@@ -40,6 +44,7 @@ const LOST_MS = 180000;         // silent this long during focus = left
 const REACT_GAP_MS = 4000;      // one reaction per 4 s per person
 const TOK_RE = /^[A-Za-z0-9_-]{16,80}$/;
 const SID_RE = /^[a-f0-9]{12}(-\d{1,3})?$/;
+const HUMAN_TTL = 24 * 3600;      // one human check a day is enough
 
 const rid = () => crypto.randomBytes(6).toString('hex');
 
@@ -130,6 +135,12 @@ async function me(req, b) {
 
 async function find(req, b) {
   const { pid, tok } = b;
+  // Limits + human pass in one round trip: 40 searches/min per person, 20,000/min per network (campuses share one).
+  const guard = [...countCmds('find', pid, 60), ...countCmds('findip', ip(req), 60)];
+  if (humanCheckOn()) guard.push(['EXISTS', 'f:h:' + pid]);
+  const g = await pipe(guard);
+  if (g[0] > 40 || g[2] > 20000) throw fail(429, TOO_MANY);
+  if (humanCheckOn() && !g[4]) throw humanNeeded();
   const stats = await auth(pid, tok);
   const len = +b.len;
   if (!LENS.includes(len)) throw fail(400, 'Pick 25, 50 or 90 minutes');
@@ -291,7 +302,16 @@ async function next(req, b) {
   return { sid: nsid };
 }
 
+async function human(req, b) {
+  await limit('human', ip(req), 2000, 600);
+  await auth(b.pid, b.tok);
+  if (!(await verifyHuman(b.token, ip(req)))) throw fail(403, 'The check didn’t pass. Try again.');
+  await pipe([['SET', 'f:h:' + b.pid, '1', 'EX', HUMAN_TTL]]);
+  return { ok: true };
+}
+
 async function report(req, b) {
+  await limit('report', b.pid, 10, 3600);
   const s = await loadSession(b.sid);
   const p = self(s, b.pid, b.tok), o = other(s, b.pid), t = Date.now();
   if (!o) throw fail(400, 'No one to report');
@@ -308,7 +328,7 @@ async function report(req, b) {
   return { ok: true };
 }
 
-const ACTIONS = { me, find, cancel, beat, ready: readyUp, react, leave, mark, answer, next, report };
+const ACTIONS = { me, find, cancel, beat, ready: readyUp, react, leave, mark, answer, next, report, human };
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');

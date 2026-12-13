@@ -7,13 +7,16 @@
 //   focus    shared timer, both characters, presence, preset reactions
 //   review   "did you finish?" for each, then "keep going together?"
 // The server (api/focus.js) is the source of truth; this file only shows it.
-import {$,esc,uid,ls,avatar,toast,api,openStudio,flag,countryName} from './core.js';
+import {$,esc,uid,ls,avatar,toast,api,openStudio,flag,countryName,humanCheck} from './core.js';
 
 const API='/api/focus';
 const LENS=[[25,'Sprint','One pomodoro'],[50,'Deep focus','The classic'],[90,'Marathon','For big chapters']];
 const REACTS=[['wave','👋','Hi!'],['fire','🔥','Keep going!'],['muscle','💪','You got this'],['coffee','☕','Break soon?'],['check','✅','Done a part!'],['clap','👏','Nice work!']];
 const RX=Object.fromEntries(REACTS.map(r=>[r[0],r]));
-const SHAKY_MS=45000, LOST_MS=180000, FIND_MAX_MS=5*60000;
+// Timing. Pages say "still here" every 30 s during focus (60 s in a background tab),
+// every 5 s around the start and end where things change quickly.
+const BEAT_FOCUS_MS=30000, BEAT_HIDDEN_MS=60000, BEAT_FAST_MS=5000;
+const SHAKY_MS=75000, LOST_MS=180000, FIND_MAX_MS=5*60000;
 const FIN={yes:'finished it!',partly:'finished part of it',no:'didn’t finish this time'};
 const LEFT={quit:'left early',had:'had to go',report:'left the session',before:'left before starting',after:'wrapped up'};
 const TIPS=['Put your phone face down once the timer starts.','Pick one goal you can actually finish in this session.','Your partner sees if you leave early, so stay with them.','Water bottle nearby? Good. Now focus.'];
@@ -261,7 +264,7 @@ export function startFocus(){
       $('#fnet').hidden=false;
     }
     const d=S?derive():null;
-    beatT=setTimeout(beat,d&&d.phase==='focus'?15000:4000);
+    beatT=setTimeout(beat,!d||d.phase!=='focus'?BEAT_FAST_MS:document.hidden?BEAT_HIDDEN_MS:BEAT_FOCUS_MS);
   }
   function enterSession(newSid){
     sid=newSid;ls.set('fs-sid',sid);S=null;lastKey='';lastPhase='';nexting=false;halfShown=false;
@@ -292,7 +295,14 @@ export function startFocus(){
       $('#fnet').hidden=true;
       if(j.status==='matched'){ticket=null;enterSession(j.sid);return}
       ticket=j.ticket||ticket;
-    }catch(e){$('#fnet').hidden=false}
+    }catch(e){
+      if(e.status===428){                       // first match of the day: prove you're human
+        try{const token=await humanCheck();if(token)await call('human',{token})}
+        catch(err){if(err.message==='cancelled'){await stopFind();view='pick';render();return}toast(err.message)}
+        if(view==='finding')findLoop=setTimeout(pollFind,300);return;
+      }
+      if(e.status===429)toast(e.message);else $('#fnet').hidden=false;
+    }
     if(Date.now()-findStart>FIND_MAX_MS){await stopFind();view='nobody';render();return}
     if(Date.now()-findStart>20000){tipI++;const t=$('#fTip');if(t)t.textContent=TIPS[tipI%TIPS.length]}
     findLoop=setTimeout(pollFind,3000);
@@ -337,7 +347,7 @@ export function startFocus(){
   $('#fRep').addEventListener('submit',async e=>{
     e.preventDefault();const reason=(new FormData(e.target)).get('reason')||'other';$('#dRep').close();
     const d=derive(),name=d.o?d.o.name:'them';
-    try{await call('report',{sid,reason})}catch(err){}
+    try{await call('report',{sid,reason})}catch(err){if(err.status===429)toast(err.message)}
     endTo({title:'Thanks for telling us',text:`You won't be paired with ${name} again. Let's find you someone better.`});
   });
 

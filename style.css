@@ -169,7 +169,6 @@ dialog::backdrop{background:rgba(20,22,26,.45)}
 
 /* ================= home: two choices ================= */
 .card.stranger{background:var(--wash);position:relative}
-.badge{position:absolute;top:-12px;right:18px;background:var(--red);color:#fff;font-family:Caveat,cursive;font-size:22px;line-height:1;padding:5px 12px;border:2.5px solid var(--ink);border-radius:14px 4px 14px 4px;transform:rotate(4deg)}
 .duo{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0}
 .duo .h{width:90px;height:90px}
 .duo-clock{font-family:Caveat,cursive;font-size:34px;font-weight:700;border:2.5px solid var(--ink);border-radius:50%;width:84px;height:84px;display:grid;place-items:center;background:var(--card)}
@@ -269,3 +268,17 @@ dialog::backdrop{background:rgba(20,22,26,.45)}
   .pname b{font-size:26px}
   .row2,.gl-row{flex-direction:column}
 }
+.human{max-width:420px;margin:auto}.human #tsBox{min-height:70px;display:grid;place-items:center}
+
+/* toast with an action (Undo) */
+#toast{display:flex;align-items:center;gap:14px}
+.toast-act{font:inherit;font-size:16px;background:none;border:0;color:var(--gold);text-decoration:underline;text-underline-offset:3px;cursor:pointer;min-height:36px;padding:2px 4px;flex:none}
+
+/* countdown to freedom */
+.freeh{font-size:30px!important;margin:18px 0 0!important;padding-top:14px;border-top:2px dashed var(--dot)}
+.freesub{margin:0 0 6px;color:var(--soft);font-size:14px}
+.free-done .when{color:#2e9e6a}.free-today .when{color:var(--red)}
+.freepill{margin:-2px 0 10px;font-size:14px;border:2px dashed var(--soft);border-radius:10px;padding:3px 10px;color:var(--soft)}
+.freepill b{color:var(--ink);font-weight:400;font-family:Caveat,cursive;font-size:20px}
+.freepill.free-today{border-color:var(--red);color:var(--red)}
+.freepill.free-done{border-color:#2e9e6a;color:#2e9e6a}

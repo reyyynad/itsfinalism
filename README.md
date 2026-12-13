@@ -125,6 +125,9 @@ js/focus.js         study with a stranger
 api/_lib/redis.js   shared database helper (not a route)
 api/group.js        group data
 api/focus.js        matching, sessions, presence, check-ins, reports
+api/config.js       public settings for the page (is the human check on?)
+api/_lib/guard.js   rate limits + the human check
+dev-server.js       run everything offline: node dev-server.js
 vercel.json         makes /g/<code> and /study links work
 ```
 
@@ -135,6 +138,40 @@ vercel.json         makes /g/<code> and /study links work
 3. In the project, go to **Storage → Create Database → Upstash (Redis)** and pick the free plan. Connect it to the project. This adds `KV_REST_API_URL` and `KV_REST_API_TOKEN` for you.
 4. Go to **Deployments → ⋯ → Redeploy**.
 5. Open the site, create your squad, and send the link. 🎉
+
+**Optional, recommended once the link is public — the "are you human?" check (free):**
+
+1. Go to **dash.cloudflare.com → Turnstile → Add widget**. Name it `itsfinalism`, add the hostname `itsfinalism.vercel.app`, and choose **Managed** mode.
+2. Copy the **Site key** and the **Secret key**.
+3. In Vercel go to **Settings → Environment Variables** and add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
+4. Redeploy. From now on, people do a quick check before creating a group, and once a day before matching with a stranger.
+
+Until you add the keys, the check stays off and everything works as before.
+
+**Built-in limits (anti-spam):** 600 saves per minute per group · 60 new groups per hour per network · 40 matching checks per minute per person · 10 reports per hour per person. Limits per network are loose on purpose, because a whole campus can share one network address; the human check is what stops bots.
+
+**Try it offline:** run `node dev-server.js` and open http://localhost:3000. It uses a pretend database, so nothing touches your real groups.
+
+## 📈 Growing to 100k+ people
+
+The code is built to scale: every request does a small, fixed amount of work, two people never write the same record, matching is atomic, and limits stop spam. What has to grow with you is the **hosting**.
+
+Measured per person (my tests):
+
+| | Per hour | Database commands / sec |
+|---|---|---|
+| In a stranger session | ~120 website calls · ~360 database commands | 0.1 |
+| Group page open | ~120 website calls · ~120 database commands | 0.03 |
+
+| Step | When | What to do |
+|---|---|---|
+| 1 | Now | Deploy this version. In Vercel → Settings → Functions → **Function Regions**, pick the region **closest to your Upstash database** (e.g. Frankfurt `fra1` if Upstash is in Frankfurt). Every request talks to the database 1–3 times, so a far-away region slows everything down. |
+| 2 | Now | Turn on the human check (Turnstile keys, above). |
+| 3 | When Upstash says you passed the free 500K commands | Upgrade Upstash to a **fixed plan** (no per-command charge). Pick by bandwidth: ~180 KB per person-hour in a session. |
+| 4 | When Vercel shows you near the Hobby limits, or the project becomes commercial | Move to **Vercel Pro** and set a **spend limit** so a viral day can't surprise you. |
+| 5 | Above ~50k people online **at the same moment** | Move presence + reactions to a live-push service (Ably, Pusher, Supabase Realtime, PartyKit) so pages stop asking every 30 s. |
+
+Rough cost at **100k people × 1 hour a day** (estimate, check against your usage dashboards): Upstash fixed 5–10 GB plan $100–200/month · Vercel Pro $20 + ~360M function calls/month.
 
 ---
 
