@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>itsfinalism</title>
-<meta name="description" content="itsfinalism: a game to handle finalism with your friends. Study with a stranger, or share an exam calendar, daily sticky-note to-dos and a winner every day with your group.">
+<meta name="description" content="itsfinalism: a game to handle finalism with your friends. Shared exam calendar, daily sticky-note to-dos, and a winner every day.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M18 70L24 22L40 44L50 14L60 44L76 22L82 70Z' fill='%23f2b632' stroke='%2322262e' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css?v=11">
+<link rel="stylesheet" href="/style.css?v=12">
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
 <script defer src="/_vercel/insights/script.js"></script>
 </head>
@@ -20,24 +20,23 @@
     <div>
       <h1><span>itsfinalism</span></h1>
       <p class="tag">A game to handle finalism with your friends.</p>
-      <p>Study with a stranger who keeps you on track, or make one link for your friends: everyone's finals on one calendar, today's to-dos as sticky notes, and a crowned winner every day.</p>
+      <p>Make one link for your study group. Inside it: everyone's finals on one calendar, today's to-dos as sticky notes, and a crowned winner at the end of every study day.</p>
     </div>
     <div class="crowd" id="crowd"></div>
   </section>
   <section class="band two">
-    <div class="card sk stranger">
-      <h2>Study with a stranger</h2>
-      <p>Get paired with a student who's studying right now. Share what you'll finish, focus together until the timer ends, then check in.</p>
-      <div class="duo" id="duo" aria-hidden="true"></div>
-      <a class="btn hot" href="/study">Find a study partner</a>
-    </div>
-    <div class="card sk">
-      <h2>Your group</h2>
-      <p>Join your friends with their group link or code, or start a new group.</p>
-      <form id="fJoin" class="row2"><input name="c" placeholder="Group link or code" aria-label="Group link or code"><button class="btn">Join</button></form>
-      <div class="or"><span>or start one</span></div>
-      <form id="fCreate" class="row2"><input name="n" maxlength="40" value="CS Seniors" aria-label="Group name"><button class="btn">Create group</button></form>
-    </div>
+    <form class="card sk" id="fCreate">
+      <h2>Start a group</h2>
+      <p>You'll get a group link to send to everyone. It stays saved, so the same link works every day.</p>
+      <input name="n" maxlength="40" value="CS Seniors" placeholder="Group name" aria-label="Group name">
+      <button class="btn hot">Create group link</button>
+    </form>
+    <form class="card sk" id="fJoin">
+      <h2>Join a group</h2>
+      <p>Paste the link or the code a friend sent you.</p>
+      <input name="c" placeholder="https://…/g/abc123xy or abc123xy" aria-label="Group link or code">
+      <button class="btn">Open group</button>
+    </form>
   </section>
   <section class="band" id="recentWrap" hidden>
     <h2 style="font-size:32px">Your groups</h2>
@@ -92,12 +91,6 @@
 </main>
 </div>
 
-<!-- ============ STUDY WITH A STRANGER ============ -->
-<div id="focus" hidden>
-  <p id="fnet" class="netwarn" hidden>Connection lost, trying again…</p>
-  <div id="fview"></div>
-</div>
-
 <footer class="band foot-credit">Made by <a class="byline" href="https://renad-elsafi-portfolio.vercel.app/" target="_blank" rel="noopener">Renad Elsafi <svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20.5C5 15.6 1.5 12 1.5 7.3 1.5 4.2 3.9 1.8 6.9 1.8c2.1 0 3.9 1.1 5.1 2.9 1.2-1.8 3-2.9 5.1-2.9 3 0 5.4 2.4 5.4 5.5 0 4.7-3.5 8.3-10.5 13.2Z"/></svg></a></footer>
 <dialog id="dProf"><form class="dlg sk" id="fProf"></form></dialog>
 <dialog id="dWho"><div class="dlg sk" id="who"></div></dialog>
@@ -117,17 +110,6 @@
 <label style="display:block;color:var(--soft);font-size:15px">Type the group name to confirm<input id="delIn" autocomplete="off" style="margin-top:4px"></label>
 <p id="delErr" style="color:var(--red);min-height:1em;margin:8px 0 0"></p>
 <div class="foot"><span></span><div style="display:flex;gap:10px"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn hot" id="delBtn" disabled>Delete group</button></div></div></form></dialog>
-<dialog id="dLeave"><div class="dlg sk"><h2>Leave early?</h2>
-<p><span id="leaveWho"></span> If you leave now, they'll see you left early and your streak goes back to 0.</p>
-<div class="foot"><button type="button" class="btn" id="leaveGo">I have to go</button><button type="button" class="btn hot" data-act="close">Stay and focus</button></div></div></dialog>
-<dialog id="dRep"><form class="dlg sk" id="fRep"><h2>Report <span id="repWho"></span></h2>
-<p>You'll leave this session and never be paired with them again.</p>
-<div class="reasons">
-<label><input type="radio" name="reason" value="name" required> Rude or inappropriate name</label>
-<label><input type="radio" name="reason" value="character"> Inappropriate character</label>
-<label><input type="radio" name="reason" value="spam"> Spamming reactions</label>
-<label><input type="radio" name="reason" value="other"> Something else</label></div>
-<div class="foot"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn hot">Report and leave</button></div></form></dialog>
 <dialog id="dHuman"><div class="dlg sk human"><h2>Quick check</h2>
 <p>Just making sure you’re a real student, not a bot. This takes a second.</p>
 <div id="tsBox"></div><p id="tsErr" style="color:var(--red);min-height:1em;margin:8px 0 0"></p>
@@ -135,6 +117,6 @@
 <dialog id="dDay"><div class="dlg sk" id="day"></div></dialog>
 <dialog id="dWin"><div class="dlg sk reveal" id="win"></div></dialog>
 
-<script type="module" src="/js/main.js?v=11"></script>
+<script type="module" src="/js/main.js?v=12"></script>
 </body>
 </html>

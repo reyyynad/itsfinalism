@@ -1,7 +1,7 @@
 // Protection shared by the API routes: rate limits and the "are you human?" check.
 //
 // Rate limits count requests in Redis per minute/hour window, e.g. at most
-// 10 new groups per hour from one network. Over the limit → HTTP 429.
+// 60 new groups per hour from one network. Over the limit → HTTP 429.
 //
 // The human check uses Cloudflare Turnstile (free). It is OFF until both
 // environment variables are set in Vercel:

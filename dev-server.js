@@ -3,13 +3,12 @@
 //   node dev-server.js        then open http://localhost:3000
 //
 // Runs the whole site on your computer with NO Vercel account and NO real
-// database: it copies Vercel's routing (/study, /g/<code>) and runs the
+// database: it copies Vercel's routing (/g/<code>) and runs the
 // api/ files against a pretend database kept in memory. Everything you create
 // disappears when you stop the server (Ctrl+C), and nothing touches your
 // real groups.
 //
-// Pretend country flag:  COUNTRY=EG node dev-server.js   (default SA)
-// Test two strangers: open one normal window and one private/incognito window.
+// Test two friends: open one normal window and one private/incognito window.
 
 const http = require('http');
 const fs = require('fs');
@@ -63,7 +62,7 @@ process.env.KV_REST_API_URL = 'http://127.0.0.1:' + DB_PORT;
 process.env.KV_REST_API_TOKEN = 'offline';
 
 /* ---------- the website ---------- */
-const apis = { '/api/group': require('./api/group.js'), '/api/focus': require('./api/focus.js'), '/api/config': require('./api/config.js') };
+const apis = { '/api/group': require('./api/group.js'), '/api/config': require('./api/config.js') };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.svg': 'image/svg+xml' };
 const COUNTRY = (process.env.COUNTRY || 'SA').toUpperCase();
 
@@ -86,11 +85,10 @@ http.createServer((req, res) => {
     res.setHeader('Content-Type', TYPES[path.extname(file)] || 'application/octet-stream');
     return res.end(fs.readFileSync(file));
   }
-  // Same as vercel.json: /study and /g/<code> open the app.
+  // Same as vercel.json: /g/<code> opens the app.
   res.setHeader('Content-Type', 'text/html');
   res.end(fs.readFileSync(path.join(ROOT, 'index.html')));
 }).listen(PORT, () => {
   console.log(`\n  itsfinalism is running offline → http://localhost:${PORT}`);
-  console.log(`  Study with a stranger           → http://localhost:${PORT}/study`);
   console.log(`  (pretend country: ${COUNTRY}; stop with Ctrl+C)\n`);
 });

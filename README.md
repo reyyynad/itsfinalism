@@ -6,24 +6,7 @@ Finals season is a boss fight, and it's easier as a team. itsfinalism turns stud
 
 ---
 
-## 🤝 Study with a stranger (new)
-
-No friends online? Open **itsfinalism.vercel.app/study** (or tap *Find a study partner* on the home page).
-
-1. **Make your study character.** Strangers only see your character, first name and country flag (from your network).
-2. **Pick a length:** 25, 50 or 90 minutes. You're paired with someone who picked the same.
-3. **Share your goal.** You both write *"What do you want to finish in this session?"* and press **I'm in**. The timer starts when you're both in.
-4. **Focus together.** One shared timer, both characters, live status (focusing / connection shaky / left). No chatting, only friendly reactions: 👋 🔥 💪 ☕ ✅ 👏
-5. **Check in.** When time's up, each of you is asked *"did you finish?"*, and you see each other's answers.
-6. **Keep going?** If you both say yes, a new round starts with the same partner.
-
-**Why people stay:** both of you commit before the start · your partner sees if you leave early · leaving early resets your streak · the browser asks "Leave site?" if you try to close mid-session · lose Wi-Fi and you get 3 minutes to come back.
-
-**Safety:** no free text between strangers · 18+ check · **Report** removes you from the session and you're never paired with that person again.
-
----
-
-## 🎮 How to play (groups)
+## 🎮 How to play
 
 ### 1. Start a squad
 One person opens the site and presses **Create group link**. The group is called **CS Seniors** unless you rename it. You get a private link like this one:
@@ -115,20 +98,18 @@ Anyone with your group's link can see and edit it, so share it only with your sq
 The project is three files and needs no build step:
 
 ```
-index.html          page layout for every screen (home, group, study)
+index.html          page layout for every screen (home, group)
 style.css           the look: colours, sketch borders, layouts
-js/main.js          router: /  → home · /study → stranger · /g/<code> → group
+js/main.js          router: /  → home · /g/<code> → group
 js/core.js          shared: helpers, character drawing, character studio
 js/landing.js       home page
 js/group.js         group board: calendar, sticky notes, crowns
-js/focus.js         study with a stranger
 api/_lib/redis.js   shared database helper (not a route)
 api/group.js        group data
-api/focus.js        matching, sessions, presence, check-ins, reports
 api/config.js       public settings for the page (is the human check on?)
 api/_lib/guard.js   rate limits + the human check
 dev-server.js       run everything offline: node dev-server.js
-vercel.json         makes /g/<code> and /study links work
+vercel.json         makes /g/<code> links work (and runs the server in Frankfurt)
 ```
 
 **Deploy on Vercel:**
@@ -144,34 +125,33 @@ vercel.json         makes /g/<code> and /study links work
 1. Go to **dash.cloudflare.com → Turnstile → Add widget**. Name it `itsfinalism`, add the hostname `itsfinalism.vercel.app`, and choose **Managed** mode.
 2. Copy the **Site key** and the **Secret key**.
 3. In Vercel go to **Settings → Environment Variables** and add `TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY`.
-4. Redeploy. From now on, people do a quick check before creating a group, and once a day before matching with a stranger.
+4. Redeploy. From now on, people do a quick check before creating a group.
 
 Until you add the keys, the check stays off and everything works as before.
 
-**Built-in limits (anti-spam):** 600 saves per minute per group · 60 new groups per hour per network · 40 matching checks per minute per person · 10 reports per hour per person. Limits per network are loose on purpose, because a whole campus can share one network address; the human check is what stops bots.
+**Built-in limits (anti-spam):** 600 saves per minute per group · 60 new groups per hour per network. Limits per network are loose on purpose, because a whole campus can share one network address; the human check is what stops bots.
 
 **Try it offline:** run `node dev-server.js` and open http://localhost:3000. It uses a pretend database, so nothing touches your real groups.
 
 ## 📈 Growing to 100k+ people
 
-The code is built to scale: every request does a small, fixed amount of work, two people never write the same record, matching is atomic, and limits stop spam. What has to grow with you is the **hosting**.
+The code is built to scale: every request does a small, fixed amount of work, each saved item is its own record so friends never overwrite each other, and limits stop spam. What has to grow with you is the **hosting**.
 
 Measured per person (my tests):
 
 | | Per hour | Database commands / sec |
 |---|---|---|
-| In a stranger session | ~120 website calls · ~360 database commands | 0.1 |
 | Group page open | ~120 website calls · ~120 database commands | 0.03 |
 
 | Step | When | What to do |
 |---|---|---|
-| 1 | Now | Deploy this version. In Vercel → Settings → Functions → **Function Regions**, pick the region **closest to your Upstash database** (e.g. Frankfurt `fra1` if Upstash is in Frankfurt). Every request talks to the database 1–3 times, so a far-away region slows everything down. |
+| 1 | Done | `vercel.json` runs the server in Frankfurt (`fra1`), next to the Upstash database. |
 | 2 | Now | Turn on the human check (Turnstile keys, above). |
 | 3 | When Upstash says you passed the free 500K commands | Upgrade Upstash to a **fixed plan** (no per-command charge). Pick by bandwidth: ~180 KB per person-hour in a session. |
 | 4 | When Vercel shows you near the Hobby limits, or the project becomes commercial | Move to **Vercel Pro** and set a **spend limit** so a viral day can't surprise you. |
-| 5 | Above ~50k people online **at the same moment** | Move presence + reactions to a live-push service (Ably, Pusher, Supabase Realtime, PartyKit) so pages stop asking every 30 s. |
+| 5 | Above ~50k people online **at the same moment** | Move group updates to a live-push service (e.g. Cloudflare Durable Objects) so pages stop asking every 30 s. |
 
-Rough cost at **100k people × 1 hour a day** (estimate, check against your usage dashboards): Upstash fixed 5–10 GB plan $100–200/month · Vercel Pro $20 + ~360M function calls/month.
+Check your usage weekly in **Upstash → COMMANDS** and **Vercel → Usage**, and upgrade only when you get close to a limit.
 
 ---
 

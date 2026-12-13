@@ -58,7 +58,7 @@ ${h==='hijab'?'':`<path d="M44 62v8h12v-8" fill="${sk}" ${L}/>`}
 export const head=(a,crown)=>`<div class="h">${avatar(a,crown)}</div>`;
 
 
-/* ---------- countries (for the study-with-a-stranger flags) ---------- */
+/* ---------- countries ---------- */
 export function flag(cc){
   return /^[A-Z]{2}$/.test(cc||'')?String.fromCodePoint(...[...cc].map(c=>127397+c.charCodeAt(0))):'';
 }
@@ -89,7 +89,7 @@ export async function api(url,body){
 // Any [data-act=close] button closes the dialog it sits in.
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act=close]');if(b){const d=b.closest('dialog');if(d)d.close()}});
 
-/* ---------- character studio (used by groups and by stranger study) ---------- */
+/* ---------- character studio ---------- */
 // openStudio({name, av, title, submit, adult, note, onSave({name,av}), onDelete, deleteLabel})
 let st=null;
 export function openStudio(o){
