@@ -1,30 +1,12 @@
-// Finals Squad API — one serverless function on Vercel.
-// Storage: Upstash Redis (add it from Vercel → Storage → Marketplace → Upstash for Redis).
+// itsfinalism · group API (/api/group)
 // Data per group:  g:<code>:meta (string)  ·  g:<code>:students / :todos / :crowns (hashes, one field per item)
 
 const crypto = require('crypto');
-
-const BASE = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
-const TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const { pipe, ready, NOT_READY, clean, ID_RE } = require('./_lib/redis');
 
 const COLS = { students: 60, todos: 20000, crowns: 2000 }; // collection → max items
 const CODE_RE = /^[a-z0-9]{6,12}$/;
-const ID_RE = /^[A-Za-z0-9_-]{1,40}$/;
 const ALPHA = 'abcdefghjkmnpqrstuvwxyz23456789';
-
-async function pipe(cmds) {
-  const r = await fetch(BASE + '/pipeline', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + TOKEN, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cmds),
-  });
-  if (!r.ok) throw new Error('storage ' + r.status);
-  const out = await r.json();
-  return out.map((x) => {
-    if (x && x.error) throw new Error(x.error);
-    return x ? x.result : null;
-  });
-}
 
 const items = (flat) => {
   const out = [];
@@ -41,13 +23,10 @@ const newCode = () => {
   return s;
 };
 
-const clean = (v, n) => String(v == null ? '' : v).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  if (!BASE || !TOKEN) {
-    return res.status(500).json({ error: 'Storage is not connected. In Vercel, add an Upstash Redis store to this project and redeploy.' });
-  }
+  if (!ready()) return res.status(500).json({ error: NOT_READY });
   try {
     if (req.method === 'GET') {
       const code = String((req.query && req.query.code) || '').toLowerCase();

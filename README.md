@@ -6,7 +6,24 @@ Finals season is a boss fight, and it's easier as a team. itsfinalism turns stud
 
 ---
 
-## 🎮 How to play
+## 🤝 Study with a stranger (new)
+
+No friends online? Open **itsfinalism.vercel.app/study** (or tap *Find a study partner* on the home page).
+
+1. **Make your study character.** Strangers only see your character, first name and country flag (from your network).
+2. **Pick a length:** 25, 50 or 90 minutes. You're paired with someone who picked the same.
+3. **Share your goal.** You both write *"What do you want to finish in this session?"* and press **I'm in**. The timer starts when you're both in.
+4. **Focus together.** One shared timer, both characters, live status (focusing / connection shaky / left). No chatting, only friendly reactions: 👋 🔥 💪 ☕ ✅ 👏
+5. **Check in.** When time's up, each of you is asked *"did you finish?"*, and you see each other's answers.
+6. **Keep going?** If you both say yes, a new round starts with the same partner.
+
+**Why people stay:** both of you commit before the start · your partner sees if you leave early · leaving early resets your streak · the browser asks "Leave site?" if you try to close mid-session · lose Wi-Fi and you get 3 minutes to come back.
+
+**Safety:** no free text between strangers · 18+ check · **Report** removes you from the session and you're never paired with that person again.
+
+---
+
+## 🎮 How to play (groups)
 
 ### 1. Start a squad
 One person opens the site and presses **Create group link**. The group is called **CS Seniors** unless you rename it. You get a private link like this one:
@@ -98,11 +115,17 @@ Anyone with your group's link can see and edit it, so share it only with your sq
 The project is three files and needs no build step:
 
 ```
-index.html      the page layout (home page + squad board)
-style.css       the look: colours, sketch borders, layout
-script.js       the game: characters, calendar, to-dos, crowns, saving
-api/group.js    saves and loads squad data
-vercel.json     makes /g/<code> links work
+index.html          page layout for every screen (home, group, study)
+style.css           the look: colours, sketch borders, layouts
+js/main.js          router: /  → home · /study → stranger · /g/<code> → group
+js/core.js          shared: helpers, character drawing, character studio
+js/landing.js       home page
+js/group.js         group board: calendar, sticky notes, crowns
+js/focus.js         study with a stranger
+api/_lib/redis.js   shared database helper (not a route)
+api/group.js        group data
+api/focus.js        matching, sessions, presence, check-ins, reports
+vercel.json         makes /g/<code> and /study links work
 ```
 
 **Deploy on Vercel:**

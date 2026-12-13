@@ -1,5 +1,12 @@
 {
   "rewrites": [
-    { "source": "/g/:code", "destination": "/index.html" }
+    {
+      "source": "/g/:code",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/study",
+      "destination": "/index.html"
+    }
   ]
 }
